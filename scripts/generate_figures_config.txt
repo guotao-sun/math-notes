@@ -1,0 +1,35 @@
+# 数学二笔记配图生成配置
+# 每行格式：图名 | 输出子目录 | 宽(in) | 高(in) | dpi | 生成开关(on/off)
+# 图名为空或注释行以 # 开头会被忽略
+
+[dpi_default]
+dpi = 180
+
+[figures]
+limit-epsilon-delta | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+limit-one-sided | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+derivative-secant | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+derivative-rate | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+mvt-lagrange | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+monotone-extremum | 01-高等数学/images | 7.0 | 5.2 | 180 | on
+riemann-sum | 01-高等数学/images | 8.0 | 3.6 | 180 | on
+definite-area | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+antiderivative-family | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
+multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
+multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
+double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
+double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
+ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
+ode-second-order | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+
+det-area | 02-线性代数/images | 6.6 | 4.4 | 180 | on
+det-expand | 02-线性代数/images | 8.0 | 4.4 | 180 | on
+matrix-transform | 02-线性代数/images | 8.0 | 4.0 | 180 | on
+row-reduce | 02-线性代数/images | 8.0 | 3.8 | 180 | on
+rank-nullity | 02-线性代数/images | 6.6 | 4.4 | 180 | on
+solution-structure | 02-线性代数/images | 6.6 | 4.2 | 180 | on
+eigen-direction | 02-线性代数/images | 6.4 | 4.2 | 180 | on
+eigen-spectrum | 02-线性代数/images | 8.0 | 3.6 | 180 | on
+quadratic-contour | 02-线性代数/images | 9.0 | 3.4 | 180 | on
+quadratic-standard | 02-线性代数/images | 8.0 | 3.8 | 180 | on

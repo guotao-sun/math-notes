@@ -1,0 +1,980 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+批量生成数学二笔记配图（PNG）
+
+用法：
+    python3 scripts/generate_figures.py
+
+说明：
+    1. 读取同目录下的 generate_figures_config.txt
+    2. 若配置文件不存在，自动生成默认模板并退出，提示用户修改后再运行
+    3. 每张图的开关、尺寸、分辨率都在配置文件里，脚本不硬编码
+"""
+
+import os
+import sys
+import importlib.util
+
+# 脚本所在目录与仓库根目录
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
+CONFIG_PATH = os.path.join(SCRIPT_DIR, "generate_figures_config.txt")
+
+# 检查依赖
+try:
+    import numpy as np
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Polygon, Rectangle, FancyArrowPatch, Circle, Ellipse
+except ImportError as e:
+    print(f"ERROR: missing dependency: {e}")
+    print("Install with: pip install numpy matplotlib")
+    sys.exit(1)
+
+
+# ============ 全局样式 ============
+C_MAIN = "#2E5E8C"      # 主色：蓝
+C_ACCENT = "#C0504D"    # 强调：红
+C_AUX = "#7F7F7F"       # 辅助：灰
+C_FILL = "#DCE6F1"      # 浅蓝填充
+C_GRID = "#DDDDDD"
+
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"]
+plt.rcParams["axes.unicode_minus"] = False
+
+
+def _new_axes(figsize):
+    """创建统一风格的坐标轴"""
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.spines["left"].set_color("#999999")
+    ax.spines["bottom"].set_color("#999999")
+    ax.tick_params(colors="#555555", labelsize=9)
+    ax.set_facecolor("white")
+    fig.patch.set_facecolor("white")
+    return fig, ax
+
+
+# ============ 高等数学 ============
+
+def fig_limit_epsilon_delta(figsize):
+    """极限的 ε-δ 定义：横向 ε 带与纵向 δ 邻域"""
+    fig, ax = _new_axes(figsize)
+    x = np.linspace(-1, 3, 400)
+    y = 2 + (x - 1) ** 2 / 4 + 0.1 * np.sin(6 * x)
+
+    ax.plot(x, y, color=C_MAIN, lw=2, label="y = f(x)")
+    ax.axhline(2, color=C_ACCENT, lw=1.2, ls="--")
+    ax.axvline(1, color=C_AUX, lw=1, ls=":")
+
+    # ε 带
+    ax.axhspan(2 - 0.3, 2 + 0.3, color=C_FILL, alpha=0.55, zorder=0)
+    ax.text(2.92, 2 + 0.32, r"$A+\varepsilon$", color=C_ACCENT, fontsize=10, ha="right")
+    ax.text(2.92, 2 - 0.36, r"$A-\varepsilon$", color=C_ACCENT, fontsize=10, ha="right")
+    ax.text(2.92, 2.05, r"$A$", color=C_ACCENT, fontsize=11, ha="right")
+
+    # δ 区间
+    ax.axvspan(0.62, 1.38, color="#FFF2CC", alpha=0.8, zorder=0)
+    ax.annotate("", xy=(1.38, 2.75), xytext=(0.62, 2.75),
+                arrowprops=dict(arrowstyle="<|-|>", color="#B8860B", lw=1.2))
+    ax.text(1.0, 2.83, r"$\delta$", color="#B8860B", fontsize=12, ha="center")
+    ax.text(0.72, -0.30, r"$x_0$", color=C_AUX, fontsize=11, ha="right")
+
+    ax.set_xlim(-0.5, 3.0)
+    ax.set_ylim(-0.6, 3.0)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("极限的 ε-δ：先给误差带，再找足够小的邻域", fontsize=12, color="#333333")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_limit_one_sided(figsize):
+    """左右极限不等 → 极限不存在（跳跃间断）"""
+    fig, ax = _new_axes(figsize)
+    xl = np.linspace(-2, 0, 200, endpoint=False)
+    xr = np.linspace(0, 2, 200)
+    ax.plot(xl, 1 + xl ** 2, color=C_MAIN, lw=2)
+    ax.plot(xr, 3 - 0.8 * xr, color=C_MAIN, lw=2, label="y = f(x)")
+
+    ax.plot(0, 1, "o", color=C_ACCENT, ms=7, zorder=5)
+    ax.plot(0, 3, "o", color=C_ACCENT, ms=7, mfc="white", zorder=5)
+    ax.annotate(r"左极限 $=1$", xy=(0, 1), xytext=(-1.85, 0.35),
+                color=C_ACCENT, fontsize=10,
+                arrowprops=dict(arrowstyle="->", color=C_ACCENT, lw=1))
+    ax.annotate(r"右极限 $=3$", xy=(0, 3), xytext=(0.55, 3.55),
+                color=C_ACCENT, fontsize=10,
+                arrowprops=dict(arrowstyle="->", color=C_ACCENT, lw=1))
+    ax.text(0.02, 1.95, "跳跃间断", color=C_AUX, fontsize=10, rotation=90, va="center")
+
+    ax.set_xlim(-2, 2)
+    ax.set_ylim(-0.2, 4)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("左右极限不相等，整体极限就不存在", fontsize=12, color="#333333")
+    ax.legend(loc="upper right", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_derivative_secant(figsize):
+    """割线趋近切线：Δx → 0"""
+    fig, ax = _new_axes(figsize)
+    f = lambda t: 0.5 * t ** 2 + 0.5
+    x0 = 1.0
+    xs = np.linspace(-0.5, 3, 300)
+    ax.plot(xs, f(xs), color=C_MAIN, lw=2, label="y = f(x)")
+
+    for h, alpha in [(1.6, 0.35), (0.9, 0.5), (0.4, 0.7)]:
+        k = (f(x0 + h) - f(x0)) / h
+        xl = np.linspace(-0.3, 3, 50)
+        ax.plot(xl, f(x0) + k * (xl - x0), color=C_ACCENT, lw=1, alpha=alpha)
+
+    k_tan = x0
+    xl = np.linspace(0.1, 2.6, 50)
+    ax.plot(xl, f(x0) + k_tan * (xl - x0), color="#B8860B", lw=2.2, label="切线（极限位置）")
+
+    ax.plot([x0, x0 + 1.6], [f(x0), f(x0)], color=C_AUX, lw=1, ls=":")
+    ax.plot([x0 + 1.6, x0 + 1.6], [f(x0), f(x0 + 1.6)], color=C_AUX, lw=1, ls=":")
+    ax.text(x0 + 0.8, f(x0) + 0.08, r"$\Delta x$", color=C_AUX, fontsize=10, ha="center")
+    ax.text(x0 + 1.66, (f(x0) + f(x0 + 1.6)) / 2, r"$\Delta y$", color=C_AUX, fontsize=10)
+
+    ax.text(0.45, f(1.0 - 0.15), r"$x_0$", color="#333333", fontsize=10, ha="right")
+    ax.set_xlim(-0.4, 3.0)
+    ax.set_ylim(0, 5.2)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("导数 = 割线斜率在 Δx→0 时的极限", fontsize=12, color="#333333")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_derivative_rate(figsize):
+    """导数的两种读法：切线斜率 / 极值点处导数为零"""
+    fig, ax = _new_axes(figsize)
+    x = np.linspace(-2.2, 2.2, 400)
+    y = -x ** 3 / 3 + x
+    ax.plot(x, y, color=C_MAIN, lw=2, label="y = f(x)")
+
+    for xv, label in [(-1, "极大值点 f′=0"), (1, "极小值点 f′=0")]:
+        ax.plot(xv, -xv ** 3 / 3 + xv, "o", color=C_ACCENT, ms=7, zorder=5)
+        ax.axhline(-xv ** 3 / 3 + xv, xmin=0, xmax=1, color=C_ACCENT, lw=1, ls="--", alpha=0.7)
+        ax.annotate(label, xy=(xv, -xv ** 3 / 3 + xv), xytext=(xv + 0.15, -xv ** 3 / 3 + xv + 0.75),
+                    color=C_ACCENT, fontsize=9,
+                    arrowprops=dict(arrowstyle="->", color=C_ACCENT, lw=0.9))
+
+    ax.text(-2.05, 1.6, "f′ > 0\n函数上升", color="#3B7D3B", fontsize=9)
+    ax.text(1.45, -0.75, "f′ < 0\n函数下降", color="#3B7D3B", fontsize=9)
+
+    ax.set_xlim(-2.2, 2.2)
+    ax.set_ylim(-1.4, 2.2)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("导数的符号决定单调性，零点候选极值", fontsize=12, color="#333333")
+    ax.legend(loc="lower left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_mvt_lagrange(figsize):
+    """拉格朗日中值定理：割线与平行切线"""
+    fig, ax = _new_axes(figsize)
+    a, b = 0.2, 2.8
+    f = lambda t: 0.45 * t ** 3 - 2.1 * t ** 2 + 3.1 * t + 0.6
+    x = np.linspace(0, 3.1, 300)
+    ax.plot(x, f(x), color=C_MAIN, lw=2, label="y = f(x)")
+
+    k = (f(b) - f(a)) / (b - a)
+    ax.plot([a, b], [f(a), f(b)], color=C_ACCENT, lw=1.6, label="割线 AB")
+    ax.plot(a, f(a), "o", color=C_ACCENT, ms=6)
+    ax.plot(b, f(b), "o", color=C_ACCENT, ms=6)
+    ax.text(a - 0.03, f(a) - 0.35, "A", color=C_ACCENT, fontsize=11, ha="center")
+    ax.text(b + 0.05, f(b) - 0.35, "B", color=C_ACCENT, fontsize=11, ha="center")
+
+    xi = 1.0
+    kxi = 1.35 * xi ** 2 - 4.2 * xi + 3.1
+    xl = np.linspace(-0.1, 2.4, 50)
+    ax.plot(xl, f(xi) + kxi * (xl - xi), color="#B8860B", lw=2, label="平行切线")
+    ax.plot(xi, f(xi), "o", color="#B8860B", ms=6)
+    ax.text(xi + 0.06, f(xi) + 0.35, r"$\xi$", color="#B8860B", fontsize=12)
+
+    ax.set_xlim(-0.1, 3.2)
+    ax.set_ylim(-0.2, 4.2)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("拉格朗日：存在一点，切线平行于两端连线", fontsize=12, color="#333333")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_monotone_extremum(figsize):
+    """一阶导数符号与单调区间 / 极值"""
+    fig, axs = plt.subplots(2, 1, figsize=figsize, sharex=True,
+                            gridspec_kw={"height_ratios": [2.2, 1]})
+    ax, ax2 = axs
+    x = np.linspace(-2.4, 2.4, 500)
+    y = 0.1 * x ** 4 - 0.6 * x ** 2 + 1.2
+    ax.plot(x, y, color=C_MAIN, lw=2)
+    for xv in (-np.sqrt(3), np.sqrt(3)):
+        ax.plot(xv, 0.1 * xv ** 4 - 0.6 * xv ** 2 + 1.2, "o", color=C_ACCENT, ms=6)
+        ax.axvline(xv, color=C_AUX, lw=0.9, ls=":")
+    ax.plot(0, 1.2, "o", mfc="white", mec=C_AUX, ms=6)
+
+    for x0, x1, sign, lbl in [(-2.4, -np.sqrt(3), "−", "递减"), (-np.sqrt(3), 0, "+", "递增"),
+                              (0, np.sqrt(3), "−", "递减"), (np.sqrt(3), 2.4, "+", "递增")]:
+        ax.text((x0 + x1) / 2, 2.55, sign, color="#3B7D3B" if sign == "+" else C_ACCENT,
+                fontsize=14, ha="center")
+        ax.text((x0 + x1) / 2, 2.28, lbl, color="#666666", fontsize=8, ha="center")
+    ax.set_ylim(0, 2.8)
+    ax.set_ylabel("y")
+    ax.set_title("单调性与极值：看 f′ 的符号变化", fontsize=12, color="#333333")
+    ax.spines["top"].set_visible(False)
+
+    ax2.axhline(0, color="#555555", lw=1)
+    xs = np.linspace(-2.4, 2.4, 400)
+    d = 0.4 * xs ** 3 - 1.2 * xs
+    ax2.plot(xs, d, color=C_ACCENT, lw=1.6)
+    ax2.fill_between(xs, 0, d, where=d > 0, color="#DFF0D8", alpha=0.9)
+    ax2.fill_between(xs, 0, d, where=d < 0, color="#FBE4E4", alpha=0.9)
+    ax.set_ylim(-2.4, 2.4)
+    ax2.set_xlabel("x")
+    ax2.set_ylabel("f′(x)", fontsize=9)
+    ax2.set_yticks([])
+    ax2.spines["top"].set_visible(False)
+    plt.subplots_adjust(hspace=0.12)
+    return fig
+
+
+def fig_riemann_sum(figsize):
+    """黎曼和：矩形逼近曲边梯形"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize, sharey=True)
+    f = lambda t: 0.28 * t ** 3 - 1.4 * t ** 2 + 2.2 * t + 0.7
+    a, b = 0.2, 3.0
+    for ax, n, title in [(axs[0], 4, "n = 4，误差大"), (axs[1], 16, "n = 16，误差小")]:
+        xs = np.linspace(a - 0.1, b + 0.2, 300)
+        ax.plot(xs, f(xs), color=C_MAIN, lw=2)
+        ax.fill_between(xs, 0, f(xs), where=(xs >= a) & (xs <= b), color=C_FILL, alpha=0.6)
+        edges = np.linspace(a, b, n + 1)
+        for i in range(n):
+            w = edges[i + 1] - edges[i]
+            h = f(edges[i])
+            ax.add_patch(Rectangle((edges[i], 0), w, h, facecolor="none",
+                                   edgecolor=C_ACCENT, lw=1.2))
+        ax.set_title(title, fontsize=11, color="#333333")
+        ax.set_xlim(a - 0.2, b + 0.3)
+        ax.set_ylim(0, 3.4)
+        ax.set_xlabel("x")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+    axs[0].set_ylabel("y")
+    plt.subplots_adjust(wspace=0.2)
+    return fig
+
+
+def fig_definite_area(figsize):
+    """定积分的几何意义：x 轴上下面积相抵消"""
+    fig, ax = _new_axes(figsize)
+    x = np.linspace(0, 2 * np.pi, 400)
+    y = np.sin(x)
+    ax.plot(x, y, color=C_MAIN, lw=2, label="y = sin x")
+    ax.fill_between(x, 0, y, where=y > 0, color="#DFF0D8", alpha=0.9)
+    ax.fill_between(x, 0, y, where=y < 0, color="#FBE4E4", alpha=0.9)
+    ax.axhline(0, color="#555555", lw=1)
+
+    ax.text(np.pi / 2, 0.45, "正面积 +", color="#3B7D3B", fontsize=11, ha="center")
+    ax.text(3 * np.pi / 2, -0.55, "负面积 −", color=C_ACCENT, fontsize=11, ha="center")
+    ax.text(np.pi, 1.25, r"$\int_0^{2\pi}\sin x\,dx=0$：上下恰好抵消",
+            color="#333333", fontsize=11, ha="center",
+            bbox=dict(boxstyle="round,pad=0.35", fc="#F7F7F7", ec="#CCCCCC"))
+
+    ax.set_xlim(0, 2 * np.pi)
+    ax.set_ylim(-1.4, 1.6)
+    ax.set_xticks([0, np.pi / 2, np.pi, 3 * np.pi / 2, 2 * np.pi])
+    ax.set_xticklabels(["0", "π/2", "π", "3π/2", "2π"])
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("定积分是「有向面积」的代数和", fontsize=12, color="#333333")
+    ax.legend(loc="lower left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_antiderivative_family(figsize):
+    """不定积分：原函数族 = 一族垂直平移的曲线"""
+    fig, ax = _new_axes(figsize)
+    x = np.linspace(-1.8, 2.2, 400)
+    F = x ** 3 / 3 - x ** 2 + 2
+    for C, alpha in [(-2, 0.5), (0, 1.0), (2, 0.5)]:
+        ax.plot(x, F + C, color=C_MAIN, lw=1.8, alpha=alpha)
+        ax.text(2.25, F[-1] + C, f"C={C:+d}", color=C_MAIN, fontsize=9, va="center", alpha=alpha)
+
+    x0 = 0.9
+    ax.plot([x0, x0], [F[-1] - 3, F[-1] + 4], color=C_ACCENT, lw=1.2, ls="--")
+    ax.text(x0 + 0.05, F[-1] + 3.4, "同一 x 处\n斜率都是 f(x)", color=C_ACCENT, fontsize=9)
+
+    ax.annotate("", xy=(x0, F[0] - 0.3), xytext=(x0, F[0] + 1.6),
+                arrowprops=dict(arrowstyle="<->", color="#B8860B", lw=1.4))
+    ax.text(x0 - 0.62, F[0] + 0.6, "差一个常数 C", color="#B8860B", fontsize=9)
+
+    ax.set_xlim(-1.9, 2.6)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("不定积分 = 一条曲线的所有垂直平移", fontsize=12, color="#333333")
+    return fig
+
+
+def fig_improper_integral(figsize):
+    """反常积分：p 取值决定收敛性"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize, sharey=True)
+    x = np.linspace(1, 10, 500)
+    for ax, p, title in [(axs[0], 2.0, r"$p=2>1$：收敛"),
+                         (axs[1], 0.5, r"$p=0.5<1$：发散")]:
+        y = 1 / x ** p
+        ax.plot(x, y, color=C_MAIN, lw=2)
+        ax.fill_between(x, 0, y, color=C_FILL, alpha=0.7)
+        ax.set_xlim(1, 10)
+        ax.set_ylim(0, 3)
+        ax.set_xlabel("x")
+        ax.set_title(r"$\int_1^{+\infty}\frac{1}{x^p}dx$  " + title, fontsize=11, color="#333333")
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        if p > 1:
+            ax.text(4.2, 0.75, "尾部面积有限，可求和", color="#3B7D3B", fontsize=9)
+        else:
+            ax.text(4.2, 1.6, "尾部面积无限，发散", color=C_ACCENT, fontsize=9)
+    axs[0].set_ylabel("y")
+    plt.subplots_adjust(wspace=0.18)
+    return fig
+
+
+def fig_multivar_partial(figsize):
+    """偏导数：固定一个变量，看另一个方向的切线"""
+    fig = plt.figure(figsize=figsize)
+    ax = fig.add_subplot(111, projection="3d")
+    u = np.linspace(-2, 2, 60)
+    v = np.linspace(-2, 2, 60)
+    U, V = np.meshgrid(u, v)
+    Z = 0.3 * U ** 2 + 0.18 * V ** 2
+    ax.plot_surface(U, V, Z, cmap="Blues", alpha=0.55, linewidth=0, antialiased=True)
+
+    # 固定 y=1 的切平面切线（x 方向偏导）
+    xs = np.linspace(-2, 2, 40)
+    ax.plot(xs, np.ones_like(xs), 0.3 * xs ** 2 + 0.18, color=C_ACCENT, lw=2.2)
+    ax.plot([0.9], [1], [0.3 * 0.81 + 0.18], "o", color=C_ACCENT, ms=5)
+    ax.text(1.2, 1.0, 1.6, "∂z/∂x", color=C_ACCENT, fontsize=10)
+
+    ax.set_xlabel("x", fontsize=9)
+    ax.set_ylabel("y", fontsize=9)
+    ax.set_zlabel("z", fontsize=9)
+    ax.view_init(elev=26, azim=-58)
+    ax.set_title("偏导数：沿坐标轴方向切一刀，看曲线斜率", fontsize=11, color="#333333")
+    return fig
+
+
+def fig_multivar_extremum(figsize):
+    """二元极值：极小点 vs 鞍点"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    u = np.linspace(-1.8, 1.8, 200)
+    v = np.linspace(-1.8, 1.8, 200)
+    U, V = np.meshgrid(u, v)
+
+    for ax, Z, title, note in [
+            (axs[0], U ** 2 + V ** 2, "极小值：四面都升高", "AC−B²>0"),
+            (axs[1], U ** 2 - V ** 2, "鞍点：一升一降", "AC−B²<0")]:
+        cs = ax.contour(U, V, Z, levels=10, colors=C_MAIN, linewidths=0.8, alpha=0.75)
+        ax.contourf(U, V, Z, levels=10, cmap="Blues", alpha=0.12)
+        ax.plot(0, 0, "o", color=C_ACCENT, ms=7)
+        ax.set_title(title, fontsize=11, color="#333333")
+        ax.text(0.1, -2.05, note, color=C_AUX, fontsize=9, ha="left")
+        ax.set_xlim(-2, 2)
+        ax.set_ylim(-2, 2)
+        ax.set_xlabel("x")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+    axs[0].set_ylabel("y")
+    plt.subplots_adjust(wspace=0.2)
+    return fig
+
+
+def fig_double_integral_region(figsize):
+    """二重积分：区域 + 累次积分的竖条"""
+    fig, ax = _new_axes(figsize)
+    t = np.linspace(0, 1, 200)
+    # 区域 D：由 y=x^2 与 y=2x 围成（0≤x≤2）
+    xx = np.linspace(0, 2, 200)
+    ax.fill_between(xx, xx ** 2, 2 * xx, color=C_FILL, alpha=0.85, label="积分区域 D")
+    ax.plot(xx, xx ** 2, color=C_MAIN, lw=2, label=r"$y=x^2$（下界）")
+    ax.plot(xx, 2 * xx, color=C_ACCENT, lw=2, label=r"$y=2x$（上界）")
+    ax.plot(0, 0, "o", color="#333333", ms=5)
+    ax.plot(2, 4, "o", color="#333333", ms=5)
+    ax.text(-0.1, -0.25, "O", fontsize=11)
+
+    x0 = 1.25
+    ax.plot([x0, x0], [x0 ** 2, 2 * x0], color="#B8860B", lw=2.2)
+    ax.annotate("", xy=(x0, 2 * x0), xytext=(x0, x0 ** 2),
+                arrowprops=dict(arrowstyle="<->", color="#B8860B", lw=1.4))
+    ax.text(x0 + 0.1, 1.9, "先 y 后 x：", color="#B8860B", fontsize=9)
+    ax.text(x0 + 0.1, 1.6, r"$x\in[0,2]$", color="#B8860B", fontsize=9)
+    ax.text(x0 + 0.1, 1.3, r"$x^2\leq y\leq 2x$", color="#B8860B", fontsize=9)
+
+    ax.set_xlim(-0.2, 2.4)
+    ax.set_ylim(-0.4, 4.6)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("二重积分化为累次积分：先穿一条竖线", fontsize=12, color="#333333")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_double_integral_polar(figsize):
+    """极坐标下的二重积分：扇形小格"""
+    fig, ax = _new_axes(figsize)
+    theta = np.linspace(0, np.pi / 2, 200)
+    r_out = 2.0
+    ax.fill_between(2 * np.cos(theta) * 0 + np.linspace(0, 1, 200), 0, np.linspace(0, 1, 200),
+                    color="white")
+    tt = np.linspace(0, np.pi / 2, 200)
+    ax.plot(r_out * np.cos(tt), r_out * np.sin(tt), color=C_MAIN, lw=2)
+
+    for r0, r1 in [(0.4, 0.9), (0.9, 1.4), (1.4, 1.9)]:
+        th0, th1 = 0.15, 0.75
+        ts = np.linspace(th0, th1, 30)
+        ax.fill_between(r1 * np.cos(ts), r1 * np.sin(ts), r0 * np.sin(ts), color=C_FILL, alpha=0.5)
+        ax.plot(r0 * np.cos(ts), r0 * np.sin(ts), color="#999999", lw=0.8)
+        ax.plot(r1 * np.cos(ts), r1 * np.sin(ts), color="#999999", lw=0.8)
+
+    ax.annotate("", xy=(1.9 * np.cos(0.15), 1.9 * np.sin(0.15)),
+                xytext=(0.4 * np.cos(0.15), 0.4 * np.sin(0.15)),
+                arrowprops=dict(arrowstyle="<->", color="#B8860B", lw=1.2))
+    ax.text(1.55, 0.42, r"$dr$", color="#B8860B", fontsize=10)
+    ax.text(0.95, 1.75, r"$r\,d\theta$", color="#B8860B", fontsize=10)
+    ax.text(0.1, 2.15, r"$d\sigma = r\,dr\,d\theta$（面积元多一个 r）",
+            color="#333333", fontsize=10, ha="left")
+
+    ax.set_xlim(-0.2, 2.4)
+    ax.set_ylim(-0.2, 2.5)
+    ax.set_aspect("equal")
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title("极坐标换元：面积元从 dr dθ 变成 r dr dθ", fontsize=12, color="#333333")
+    return fig
+
+
+def fig_ode_direction_field(figsize):
+    """一阶微分方程的方向场与解曲线"""
+    fig, ax = _new_axes(figsize)
+    x = np.linspace(-2, 2, 200)
+    y = np.linspace(-2, 2, 200)
+    X, Y = np.meshgrid(x[::9], y[::9])
+    U = np.ones_like(X)
+    V = X - Y          # y' = x - y
+    N = np.sqrt(U ** 2 + V ** 2)
+    ax.quiver(X, Y, U / N, V / N, color="#9EB9D4", scale=22, width=0.002)
+
+    xs = np.linspace(-2, 2, 300)
+    for C, col in [(-2.0, "#B8860B"), (0.0, C_ACCENT), (2.0, "#3B7D3B")]:
+        ys = xs - 1 + C * np.exp(-xs)
+        ax.plot(xs, ys, color=col, lw=1.8, label=f"C = {C:+.0f}")
+
+    ax.set_xlim(-2, 2)
+    ax.set_ylim(-2, 2)
+    ax.set_xlabel("x")
+    ax.set_ylabel("y")
+    ax.set_title(r"$y'=x-y$ 的方向场与一族解曲线", fontsize=12, color="#333333")
+    ax.legend(loc="upper right", fontsize=9, frameon=False, title="初值不同，曲线平移")
+    return fig
+
+
+def fig_ode_second_order(figsize):
+    """二阶常系数齐次方程：三种特征根对应的解形态"""
+    fig, ax = _new_axes(figsize)
+    t = np.linspace(0, 8, 400)
+    ax.plot(t, 2 * np.exp(-0.2 * t), color="#3B7D3B", lw=1.8,
+            label="两实根：单调衰减（不过零）")
+    ax.plot(t, 3 * np.exp(-0.5 * t) * np.cos(2 * t), color=C_ACCENT, lw=1.8,
+            label="共轭复根：振荡衰减")
+    ax.plot(t, 0.6 * t * np.exp(-0.4 * t), color="#B8860B", lw=1.8,
+            label="重根：(C1+C2t)e^(λt)")
+    ax.axhline(0, color="#999999", lw=0.8)
+    ax.set_xlim(0, 8)
+    ax.set_ylim(-1.6, 2.4)
+    ax.set_xlabel("t")
+    ax.set_ylabel("y")
+    ax.set_title("二阶常系数齐次：特征根决定解的形状", fontsize=12, color="#333333")
+    ax.legend(loc="upper right", fontsize=9, frameon=False)
+    return fig
+
+
+# ============ 线性代数 ============
+
+def fig_det_area(figsize):
+    """行列式的有向面积意义（2×2）"""
+    fig, ax = _new_axes(figsize)
+    e1 = np.array([2.0, 0.5])
+    e2 = np.array([0.6, 1.8])
+    O = np.array([0, 0])
+
+    poly = Polygon([O, e1, e1 + e2, e2], closed=True,
+                   facecolor=C_FILL, edgecolor=C_MAIN, alpha=0.85, lw=1.8)
+    ax.add_patch(poly)
+    for v, c, lbl in [(e1, C_ACCENT, r"$\mathbf{a}=(2,\ 0.5)$"), (e2, "#B8860B", r"$\mathbf{b}=(0.6,\ 1.8)$")]:
+        ax.annotate("", xy=v, xytext=O,
+                    arrowprops=dict(arrowstyle="-|>", color=c, lw=2))
+        ax.text(v[0] + 0.08, v[1] + (0.12 if c == C_ACCENT else -0.3), lbl, color=c, fontsize=10)
+
+    det = np.linalg.det(np.array([e1, e2]))
+    ax.text(1.0, -0.75, f"det = 2×1.8 − 0.6×0.5 = {det:.1f}\n即平行四边形面积",
+            color="#333333", fontsize=11, ha="center",
+            bbox=dict(boxstyle="round,pad=0.35", fc="#F7F7F7", ec="#CCCCCC"))
+
+    ax.set_xlim(-0.5, 3.4)
+    ax.set_ylim(-1.3, 3.0)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("2×2 行列式 = 两个向量张成的有向面积", fontsize=12, color="#333333")
+    return fig
+
+
+def fig_det_expand(figsize):
+    """按行展开：余子式的结构"""
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6)
+    ax.axis("off")
+
+    def grid(x0, y0, cells, edge="", show_expand=False):
+        for i, row in enumerate(cells):
+            for j, val in enumerate(row):
+                ax.add_patch(Rectangle((x0 + j * 0.75, y0 - i * 0.75), 0.75, 0.75,
+                                       fc="#F7F9FC" if not show_expand else "white",
+                                       ec="#999999", lw=1))
+                ax.text(x0 + j * 0.75 + 0.375, y0 - i * 0.75 + 0.375, val,
+                        ha="center", va="center", fontsize=11)
+        ax.add_patch(Rectangle((x0, y0 - 2 * 0.75), 2.25, 2.25, fill=False,
+                               ec=C_ACCENT, lw=2, ls="--"))
+
+    grid(0.6, 4.6, [["$a_{11}$", "$a_{12}$", "$a_{13}$"], ["$a_{21}$", "$a_{22}$", "$a_{23}$"], ["$a_{31}$", "$a_{32}$", "$a_{33}$"]])
+    ax.text(0.6, 5.35, "3×3 行列式 D（虚线框选中第一行）", fontsize=10, color="#333333")
+    ax.text(2.0, 3.55, "沿第一行展开", fontsize=11, color=C_ACCENT, ha="center")
+
+    ax.annotate("", xy=(3.35, 4.0), xytext=(2.95, 4.0),
+                arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.6))
+
+    # 余子式 M11
+    ax.text(3.6, 4.9, r"$M_{11}$", fontsize=11, color=C_MAIN)
+    for i, row in enumerate([["$a_{22}$", "$a_{23}$"], ["$a_{32}$", "$a_{33}$"]]):
+        for j, val in enumerate(row):
+            ax.add_patch(Rectangle((3.6 + j * 0.8, 4.55 - i * 0.8), 0.8, 0.8,
+                                   fc="#EAF1F8", ec="#999999"))
+            ax.text(3.6 + j * 0.8 + 0.4, 4.55 - i * 0.8 + 0.4, val, ha="center", va="center", fontsize=10)
+
+    ax.text(5.4, 4.35, "同理 M₁₂、M₁₃\n（每次划掉一行一列）", fontsize=9, color="#666666")
+
+    ax.text(0.6, 1.95, r"$D = a_{11}M_{11} - a_{12}M_{12} + a_{13}M_{13}$",
+            fontsize=13, color="#333333")
+    ax.text(0.6, 1.15, "符号 (−1)^{i+j} 交替，这就是「代数余子式」",
+            fontsize=9.5, color="#666666")
+    return fig
+
+
+def fig_matrix_transform(figsize):
+    """矩阵 = 线性变换：正方形网格被拉伸/旋转"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    A = np.array([[1.4, 0.6], [0.2, 1.2]])
+
+    for ax, M, title in [(axs[0], np.eye(2), "变换前：单位网格"),
+                         (axs[1], A, "变换后：A 作用的结果")]:
+        for gx in np.arange(-1, 2):
+            for gy in np.arange(-1, 2):
+                pts = np.array([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]])
+                pts2 = pts @ M.T
+                ax.add_patch(Polygon(pts2, closed=True, fill=False, ec="#9EB9D4", lw=0.8))
+        ax.annotate("", xy=M @ np.array([1, 0]), xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.8))
+        ax.annotate("", xy=M @ np.array([0, 1]), xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color="#B8860B", lw=1.8))
+        ax.set_xlim(-2.6, 2.6)
+        ax.set_ylim(-2.6, 2.6)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=10.5, color="#333333")
+    axs[0].text(0.2, -2.45, "基向量 e₁, e₂", fontsize=8.5, color="#666666")
+    axs[1].text(0.2, -2.45, "像向量 Ae₁, Ae₂", fontsize=8.5, color="#666666")
+    plt.subplots_adjust(wspace=0.15)
+    return fig
+
+
+def fig_row_reduce(figsize):
+    """高斯消元：阶梯形"""
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 5)
+    ax.axis("off")
+
+    mats = [
+        ("原矩阵", [["2", "4", "−2"], ["1", "3", "1"], ["3", "5", "−3"]], 0.5),
+        ("第 1 步：主元消元", [["2", "4", "−2"], ["0", "1", "2"], ["0", "−1", "0"]], 3.6),
+        ("第 2 步：阶梯形", [["2", "4", "−2"], ["0", "1", "2"], ["0", "0", "2"]], 6.7),
+    ]
+    for title, cells, x0 in mats:
+        ax.text(x0, 4.45, title, fontsize=9.5, color="#333333")
+        for i, row in enumerate(cells):
+            for j, val in enumerate(row):
+                fc = "#EAF1F8" if (j == i or (j > i and cells[i][j] == "0")) else "white"
+                ax.add_patch(Rectangle((x0 + j * 0.85, 3.5 - i * 0.85), 0.85, 0.85, fc=fc, ec="#999999"))
+                ax.text(x0 + j * 0.85 + 0.42, 3.5 - i * 0.85 + 0.42, val,
+                        ha="center", va="center", fontsize=10)
+        ax.add_patch(Rectangle((x0, 1.8), 2.55, 2.55, fill=False, ec="#BBBBBB", lw=1.2))
+
+    for x in (3.15, 6.25):
+        ax.annotate("", xy=(x + 0.3, 2.9), xytext=(x, 2.9),
+                    arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.6))
+
+    ax.text(0.5, 1.1, "阶梯形的非零行数 = 秩 r(A)；主元所在列 = 主元列",
+            fontsize=10, color=C_ACCENT)
+    ax.text(0.5, 0.55, "下面要数的「自由未知量」= 未知数个数 − 秩",
+            fontsize=9.5, color="#666666")
+    return fig
+
+
+def fig_rank_nullity(figsize):
+    """秩-零化度：映射把平面压成直线"""
+    fig, ax = _new_axes(figsize)
+    A = np.array([[1.0, 0.8], [0.6, 0.48]])   # rank 1
+    for gx in np.arange(-2, 2):
+        for gy in np.arange(-2, 2):
+            pts = np.array([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]])
+            ax.add_patch(Polygon(pts @ A.T, closed=True, fill=False, ec="#CFD8E3", lw=0.8))
+
+    # 像空间：一条直线
+    d = np.array([1.0, 0.6]) / np.linalg.norm([1.0, 0.6])
+    ax.plot([-3 * d[0], 3 * d[0]], [-3 * d[1], 3 * d[1]], color=C_ACCENT, lw=2.2)
+    ax.text(2.0, 1.5, "像空间 Im(A)\n维数 = r(A) = 1", color=C_ACCENT, fontsize=9.5)
+
+    # 零空间方向
+    n = np.array([-0.8, 1.0]) / np.linalg.norm([-0.8, 1.0])
+    ax.annotate("", xy=1.6 * n, xytext=-1.6 * n,
+                arrowprops=dict(arrowstyle="<|-|>", color="#3B7D3B", lw=1.8, ls="--"))
+    ax.text(-2.55, 1.75, "零空间 N(A)\n维数 = 2 − r(A) = 1", color="#3B7D3B", fontsize=9.5)
+
+    ax.plot(0, 0, "o", color="#333333", ms=5)
+    ax.set_xlim(-2.8, 3.2)
+    ax.set_ylim(-2.2, 2.6)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("秩-零化度定理：r(A) + dim N(A) = n", fontsize=11.5, color="#333333")
+    return fig
+
+
+def fig_solution_structure(figsize):
+    """方程组解的结构：齐次解平面 + 特解平移"""
+    fig, ax = _new_axes(figsize)
+    # 齐次解是一条过原点的直线（n-r=1）
+    t = np.linspace(-2.4, 2.4, 50)
+    d = np.array([1.0, 0.55]) / np.linalg.norm([1.0, 0.55])
+    ax.plot(d[0] * t, d[1] * t, color=C_MAIN, lw=2, label="齐次解 N(A)：过原点")
+    ax.plot(0, 0, "o", color=C_MAIN, ms=6)
+
+    p = np.array([1.6, 0.2])
+    ax.plot(p[0] + d[0] * t, p[1] + d[1] * t, color=C_ACCENT, lw=2, label="非齐次通解：η + 特解")
+    ax.plot(p[0], p[1], "o", color=C_ACCENT, ms=6)
+    ax.annotate("", xy=p, xytext=(0, 0),
+                arrowprops=dict(arrowstyle="-|>", color="#B8860B", lw=1.6))
+    ax.text(0.55, 0.42, "特解 η*", color="#B8860B", fontsize=10)
+    ax.text(p[0] + 0.1, p[1] - 0.35, "平行移动", color=C_ACCENT, fontsize=9)
+
+    ax.set_xlim(-2.6, 4.2)
+    ax.set_ylim(-1.6, 2.0)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("非齐次解 = 特解 + 齐次解（整族平移）", fontsize=11.5, color="#333333")
+    ax.legend(loc="upper left", fontsize=9, frameon=False)
+    return fig
+
+
+def fig_eigen_direction(figsize):
+    """特征向量：被 A 作用后方向不变，只按 λ 缩放"""
+    fig, ax = _new_axes(figsize)
+    A = np.array([[1.8, 0.6], [0.6, 1.2]])
+    vals, vecs = np.linalg.eigh(A)
+
+    for i, (lam, v) in enumerate(zip(vals, vecs)):
+        col = [C_ACCENT, "#3B7D3B"][i]
+        ax.annotate("", xy=2.4 * v, xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2.2))
+        ax.annotate("", xy=2.4 * lam * v, xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=1.2, alpha=0.55, ls="--"))
+        ax.text(*(2.4 * v + np.array([0.08, 0.1])), f"v{i + 1}", color=col, fontsize=10)
+        ax.text(*(2.4 * lam * v + np.array([-0.55, 0.25])), rf"$\lambda_{i + 1}={lam:.2f}$",
+                color=col, fontsize=9.5)
+
+    xs = np.linspace(-1.6, 1.6, 10)
+    ax.axhline(0, color="#EEEEEE", lw=0.8, zorder=0)
+    ax.axvline(0, color="#EEEEEE", lw=0.8, zorder=0)
+    ax.plot(0, 0, "o", color="#333333", ms=4)
+    ax.set_xlim(-1.9, 2.9)
+    ax.set_ylim(-0.4, 2.6)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("特征向量的定义：Av = λv，方向不转，只伸缩", fontsize=11.5, color="#333333")
+    return fig
+
+
+def fig_eigen_spectrum(figsize):
+    """特征值的代数重数与几何重数（对角化条件）"""
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 5)
+    ax.axis("off")
+
+    ax.text(0.4, 4.6, "可对角化 ⇔ 每个特征值的几何重数 = 代数重数", fontsize=11, color=C_ACCENT)
+
+    rows = [("λ = 2", "代数重数 2", "几何重数 2", "可对角化", "#3B7D3B"),
+            ("λ = 1", "代数重数 2", "几何重数 1", "不可对角化", C_ACCENT)]
+    for i, (lam, alg, geo, ok, col) in enumerate(rows):
+        y = 3.5 - i * 1.5
+        ax.add_patch(Rectangle((0.4, y), 9.2, 1.15, fc="#F7F9FC", ec="#DDDDDD"))
+        ax.text(0.7, y + 0.42, lam, fontsize=11, color=C_MAIN)
+        ax.text(2.5, y + 0.42, alg, fontsize=10)
+        ax.text(4.8, y + 0.42, geo, fontsize=10)
+        ax.text(7.0, y + 0.42, ok, fontsize=10, color=col)
+
+    ax.text(0.4, 0.5, "几何重数 = n − r(λE − A)，永远 ≥ 1 且 ≤ 代数重数",
+            fontsize=9.5, color="#666666")
+    return fig
+
+
+def fig_quadratic_contour(figsize):
+    """二次型的等值线：正定 / 不定"""
+    fig, axs = plt.subplots(1, 3, figsize=figsize)
+    u = np.linspace(-2, 2, 220)
+    v = np.linspace(-2, 2, 220)
+    U, V = np.meshgrid(u, v)
+
+    cases = [
+        (U ** 2 + 3 * V ** 2 + 0.6 * U * V, "正定：椭圆，处处为正", "λ₁, λ₂ > 0"),
+        (U ** 2 - 3 * V ** 2, "不定：双曲线，有正有负", "λ₁ > 0, λ₂ < 0"),
+        (U ** 2 + 0.02 * V ** 2, "半正定：压扁的椭圆", "λ₁ > 0, λ₂ = 0"),
+    ]
+    for ax, (Z, title, note) in zip(axs, cases):
+        ax.contour(U, V, Z, levels=10, colors=C_MAIN, linewidths=0.8)
+        ax.axhline(0, color="#EEEEEE", lw=0.8, zorder=0)
+        ax.axvline(0, color="#EEEEEE", lw=0.8, zorder=0)
+        ax.set_xlim(-2, 2)
+        ax.set_ylim(-2, 2)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_visible(False)
+        ax.set_title(title, fontsize=9.5, color="#333333")
+        ax.text(0, -2.25, note, fontsize=8.5, color="#666666", ha="center")
+    plt.subplots_adjust(wspace=0.15)
+    return fig
+
+
+def fig_quadratic_standard(figsize):
+    """二次型标准化：斜椭圆转正"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    u = np.linspace(-2, 2, 220)
+    v = np.linspace(-2, 2, 220)
+    U, V = np.meshgrid(u, v)
+
+    Z1 = 1.6 * U ** 2 + 0.9 * V ** 2 - 1.2 * U * V     # 含交叉项
+    Z2 = 0.75 * U ** 2 + 1.85 * V ** 2                 # 已标准化
+
+    for ax, Z, title, note in [(axs[0], Z1, "原二次型：带交叉项 xy", "等值线是斜椭圆"),
+                               (axs[1], Z2, "标准形：只有平方项", "等值线轴对齐")]:
+        ax.contour(U, V, Z, levels=9, colors=C_MAIN, linewidths=0.9)
+        ax.axhline(0, color="#EEEEEE", lw=0.8, zorder=0)
+        ax.axvline(0, color="#EEEEEE", lw=0.8, zorder=0)
+        ax.set_xlim(-2, 2)
+        ax.set_ylim(-2, 2)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=10, color="#333333")
+        ax.text(0, -2.25, note, fontsize=8.5, color="#666666", ha="center")
+
+    axs[0].annotate("", xy=(1.0, 1.3), xytext=(0.55, 1.05),
+                    arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=2))
+    plt.subplots_adjust(wspace=0.18)
+    return fig
+
+
+# ============ 图注册表 ============
+FIGURES = {
+    "limit-epsilon-delta": fig_limit_epsilon_delta,
+    "limit-one-sided": fig_limit_one_sided,
+    "derivative-secant": fig_derivative_secant,
+    "derivative-rate": fig_derivative_rate,
+    "mvt-lagrange": fig_mvt_lagrange,
+    "monotone-extremum": fig_monotone_extremum,
+    "riemann-sum": fig_riemann_sum,
+    "definite-area": fig_definite_area,
+    "antiderivative-family": fig_antiderivative_family,
+    "improper-integral": fig_improper_integral,
+    "multivar-partial": fig_multivar_partial,
+    "multivar-extremum": fig_multivar_extremum,
+    "double-integral-region": fig_double_integral_region,
+    "double-integral-polar": fig_double_integral_polar,
+    "ode-direction-field": fig_ode_direction_field,
+    "ode-second-order": fig_ode_second_order,
+    "det-area": fig_det_area,
+    "det-expand": fig_det_expand,
+    "matrix-transform": fig_matrix_transform,
+    "row-reduce": fig_row_reduce,
+    "rank-nullity": fig_rank_nullity,
+    "solution-structure": fig_solution_structure,
+    "eigen-direction": fig_eigen_direction,
+    "eigen-spectrum": fig_eigen_spectrum,
+    "quadratic-contour": fig_quadratic_contour,
+    "quadratic-standard": fig_quadratic_standard,
+}
+
+DEFAULT_CONFIG = """# 数学二笔记配图生成配置
+# 每行格式：图名 | 输出子目录 | 宽(in) | 高(in) | dpi | 生成开关(on/off)
+# 图名为空或注释行以 # 开头会被忽略
+
+[dpi_default]
+dpi = 180
+
+[figures]
+limit-epsilon-delta | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+limit-one-sided | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+derivative-secant | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+derivative-rate | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+mvt-lagrange | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+monotone-extremum | 01-高等数学/images | 7.0 | 5.2 | 180 | on
+riemann-sum | 01-高等数学/images | 8.0 | 3.6 | 180 | on
+definite-area | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+antiderivative-family | 01-高等数学/images | 7.0 | 4.2 | 180 | on
+improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
+multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
+multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
+double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
+double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
+ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
+ode-second-order | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+
+det-area | 02-线性代数/images | 6.6 | 4.4 | 180 | on
+det-expand | 02-线性代数/images | 8.0 | 4.4 | 180 | on
+matrix-transform | 02-线性代数/images | 8.0 | 4.0 | 180 | on
+row-reduce | 02-线性代数/images | 8.0 | 3.8 | 180 | on
+rank-nullity | 02-线性代数/images | 6.6 | 4.4 | 180 | on
+solution-structure | 02-线性代数/images | 6.6 | 4.2 | 180 | on
+eigen-direction | 02-线性代数/images | 6.4 | 4.2 | 180 | on
+eigen-spectrum | 02-线性代数/images | 8.0 | 3.6 | 180 | on
+quadratic-contour | 02-线性代数/images | 9.0 | 3.4 | 180 | on
+quadratic-standard | 02-线性代数/images | 8.0 | 3.8 | 180 | on
+"""
+
+
+def ensure_config():
+    """配置文件不存在时生成默认模板并退出"""
+    if os.path.exists(CONFIG_PATH):
+        return True
+    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+        f.write(DEFAULT_CONFIG)
+    print("INFO: config file not found, default template created.")
+    print(f"INFO: please review {CONFIG_PATH} then run again.")
+    return False
+
+
+def load_config(path):
+    """解析配置：返回 (默认 dpi, 图任务列表)"""
+    default_dpi = 180
+    tasks = []
+    section = ""
+
+    with open(path, "r", encoding="utf-8") as f:
+        for raw in f:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                section = line[1:-1].lower()
+                continue
+
+            if section == "dpi_default":
+                key, _, val = line.partition("=")
+                if key.strip().lower() == "dpi":
+                    default_dpi = int(val.strip())
+                continue
+
+            if section == "figures":
+                parts = [p.strip() for p in line.split("|")]
+                if len(parts) < 6:
+                    print(f"WARN: invalid line skipped: {line}")
+                    continue
+                name, outdir, w, h, dpi, switch = parts[:6]
+                if switch.lower() not in ("on", "true", "1", "yes"):
+                    print(f"INFO: figure disabled: {name}")
+                    continue
+                tasks.append({
+                    "name": name,
+                    "outdir": outdir,
+                    "figsize": (float(w), float(h)),
+                    "dpi": int(dpi) if dpi else default_dpi,
+                })
+
+    return default_dpi, tasks
+
+
+def main():
+    if not ensure_config():
+        sys.exit(0)
+
+    default_dpi, tasks = load_config(CONFIG_PATH)
+    print(f"REPO_ROOT: {REPO_ROOT}")
+    print(f"DPI default: {default_dpi}, figure tasks: {len(tasks)}")
+
+    ok, fail = 0, 0
+    for task in tasks:
+        fn = FIGURES.get(task["name"])
+        if fn is None:
+            print(f"ERROR: unknown figure name: {task['name']}")
+            fail += 1
+            continue
+
+        out_dir = os.path.join(REPO_ROOT, task["outdir"].replace("/", os.sep))
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, f"{task['name']}.png")
+
+        try:
+            fig = fn(task["figsize"])
+            fig.savefig(out_path, dpi=task["dpi"], bbox_inches="tight", facecolor="white")
+            plt.close(fig)
+            print(f"OK: {task['name']} -> {os.path.relpath(out_path, REPO_ROOT)}")
+            ok += 1
+        except Exception as e:
+            print(f"ERROR: {task['name']} failed: {e}")
+            plt.close("all")
+            fail += 1
+
+    print(f"DONE: {ok} generated, {fail} failed.")
+    sys.exit(0 if fail == 0 else 1)
+
+
+if __name__ == "__main__":
+    main()
