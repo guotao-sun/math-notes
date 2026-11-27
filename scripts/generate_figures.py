@@ -761,6 +761,75 @@ def fig_eigen_spectrum(figsize):
     return fig
 
 
+def fig_gaoshu_map(figsize):
+    """高数九章知识地图：一元主线 + 横向拓展"""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 9.6)
+    ax.set_ylim(1.15, 8.0)
+    ax.axis("off")
+
+    def node(x, y, text, w=2.55, h=0.72, fc=C_FILL, ec=C_MAIN, fs=9.5, sub=None):
+        box = FancyBboxPatch((x - w / 2, y - h / 2), w, h,
+                             boxstyle="round,pad=0.03,rounding_size=0.15",
+                             fc=fc, ec=ec, lw=1.3, zorder=3)
+        ax.add_patch(box)
+        if sub:
+            ax.text(x, y + 0.14, text, ha="center", va="center", fontsize=fs, color="#1F3550", zorder=4)
+            ax.text(x, y - 0.16, sub, ha="center", va="center", fontsize=7, color="#8A8A8A", zorder=4)
+        else:
+            ax.text(x, y, text, ha="center", va="center", fontsize=fs, color="#1F3550", zorder=4)
+
+    # 节点：左列一元主线
+    node(2.5, 7.1, "函数、极限与连续")
+    node(2.5, 5.9, "导数与微分")
+    node(2.5, 4.7, "不定积分")
+    node(2.5, 3.5, "定积分及其应用", fc="#CFE0EF")
+    node(2.5, 2.3, "反常积分", fc="white", ec="#9EB9D4")
+
+    # 右列横向拓展
+    node(6.5, 5.9, "中值定理与导数应用", fc="#E8EEF5")
+    node(6.5, 4.7, "多元函数微分学", fc="#E8EEF5", h=0.92, sub="以极限与一元微分为基础")
+    node(6.5, 3.5, "二重积分", fc="#E8EEF5")
+    node(6.5, 2.3, "常微分方程", fc="#E8EEF5")
+
+    # 左侧层级标签
+    for y, label in [(7.1, "基础"), (5.9, "一元微分"), (4.1, "一元积分")]:
+        if label:
+            ax.text(0.45, y, label, fontsize=8.5, color="#8A8A8A", rotation=90, va="center")
+
+    # 竖向箭头（主线）
+    for y0, y1 in [(6.74, 6.28), (5.54, 5.08), (4.34, 3.88), (3.14, 2.68)]:
+        ax.annotate("", xy=(2.5, y1), xytext=(2.5, y0),
+                    arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=1.5))
+
+    # 横向箭头
+    ax.annotate("", xy=(5.15, 5.9), xytext=(3.82, 5.9),
+                arrowprops=dict(arrowstyle="-|>", color=C_AUX, lw=1.2))
+    ax.annotate("", xy=(6.5, 5.52), xytext=(6.5, 5.2),
+                arrowprops=dict(arrowstyle="-|>", color=C_AUX, lw=1.2))
+    ax.annotate("", xy=(6.5, 4.2), xytext=(6.5, 3.88),
+                arrowprops=dict(arrowstyle="-|>", color=C_AUX, lw=1.2))
+
+    # 定积分 -> 常微分方程（走右下空白，避开方框）
+    ax.annotate("", xy=(5.15, 2.42), xytext=(3.82, 3.42),
+                arrowprops=dict(arrowstyle="-|>", color=C_AUX, lw=1.2,
+                                connectionstyle="arc3,rad=0.16"))
+
+    # 导数 <-> 不定积分：互逆
+    ax.annotate("", xy=(2.5, 5.02), xytext=(2.5, 5.56),
+                arrowprops=dict(arrowstyle="<|-|>", color=C_ACCENT, lw=1.2, ls="--"))
+    ax.text(1.02, 5.29, "互逆", fontsize=7.5, color=C_ACCENT, ha="center")
+
+    # 角标说明
+    ax.text(9.4, 7.85, "约 116 分", fontsize=9, color=C_ACCENT, ha="right")
+    ax.text(0.55, 1.45, "蓝实线：主干推导顺序\n灰箭头：横向依赖",
+            fontsize=7.5, color="#8A8A8A", va="center")
+    ax.set_title("高等数学知识地图：先立一元，再铺多元", fontsize=12, color="#333333", pad=6)
+    return fig
+
+
 def fig_quadratic_contour(figsize):
     """二次型的等值线：正定 / 不定"""
     fig, axs = plt.subplots(1, 3, figsize=figsize)
@@ -849,6 +918,7 @@ FIGURES = {
     "eigen-direction": fig_eigen_direction,
     "eigen-spectrum": fig_eigen_spectrum,
     "quadratic-contour": fig_quadratic_contour,
+    "gaoshu-map": fig_gaoshu_map,
     "quadratic-standard": fig_quadratic_standard,
 }
 
@@ -876,6 +946,7 @@ double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 ode-second-order | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+gaoshu-map | 01-高等数学/images | 8.4 | 6.4 | 180 | on
 
 det-area | 02-线性代数/images | 6.6 | 4.4 | 180 | on
 det-expand | 02-线性代数/images | 8.0 | 4.4 | 180 | on

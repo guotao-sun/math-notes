@@ -22,6 +22,7 @@ double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 ode-second-order | 01-高等数学/images | 7.0 | 4.0 | 180 | on
+gaoshu-map | 01-高等数学/images | 8.4 | 6.4 | 180 | on
 
 det-area | 02-线性代数/images | 6.6 | 4.4 | 180 | on
 det-expand | 02-线性代数/images | 8.0 | 4.4 | 180 | on
