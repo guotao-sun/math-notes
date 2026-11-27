@@ -895,6 +895,171 @@ def fig_implicit_function(figsize):
     return fig
 
 
+def fig_trig_rational(figsize):
+    """三角有理式：万能代换的几何来源 + sin^m cos^n 的分情况处理"""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1, 1.2]})
+
+    # 左：半角关系
+    th = np.linspace(0, 2 * np.pi, 400)
+    ax1.plot(np.cos(th), np.sin(th), color=C_MAIN, lw=1.8)
+    a = 0.95
+    ax1.plot([0, np.cos(a)], [0, np.sin(a)], color=C_ACCENT, lw=2)
+    ax1.plot([np.cos(a), np.cos(a)], [0, np.sin(a)], color="#B0B0B0", lw=1, ls=":")
+    ax1.plot([0, 1], [0, 0], color="#B0B0B0", lw=1)
+    arc = np.linspace(0, a, 80)
+    ax1.plot(0.3 * np.cos(arc), 0.3 * np.sin(arc), color="#B8860B", lw=1.6)
+    ax1.text(0.36, 0.20, r"$\frac{x}{2}$", color="#B8860B", fontsize=10)
+    ax1.plot(1, 0, "o", color="#777777", ms=4)
+    ax1.text(1.02, -0.16, "1", color="#777777", fontsize=9)
+
+    ax1.text(-1.9, 1.22, r"令 $t=\tan\frac{x}{2}$", fontsize=11, color=C_ACCENT)
+    ax1.text(-1.9, -1.28,
+             r"$\sin x=\dfrac{2t}{1+t^2}$" + "\n" + r"$\cos x=\dfrac{1-t^2}{1+t^2}$" + "\n" + r"$dx=\dfrac{2\,dt}{1+t^2}$",
+             fontsize=9, color="#1F3550")
+    ax1.set_xlim(-1.95, 1.35)
+    ax1.set_ylim(-1.45, 1.45)
+    ax1.set_aspect("equal")
+    ax1.axis("off")
+    ax1.set_title("半角一换，三角就变有理", fontsize=10.5, color="#333333")
+
+    # 右：分情况
+    ax2.set_xlim(0, 10)
+    ax2.set_ylim(0, 10)
+    ax2.axis("off")
+    ax2.text(0.2, 9.5, r"$\int \sin^m x\cos^n x\,dx$  怎么拆", fontsize=10.5, color=C_MAIN)
+    rows = [
+        ("m 为奇数", "拆一个 sin x，凑 $d(\\cos x)$", "余下全化 cos", C_FILL),
+        ("n 为奇数", "拆一个 cos x，凑 $d(\\sin x)$", "余下全化 sin", C_FILL),
+        ("m、n 都为偶数", "降幂：$\\sin^2=\\frac{1-\\cos 2x}{2}$", "降到一次为止", "#FBE4E4"),
+    ]
+    for i, (cond, how, note, fc) in enumerate(rows):
+        y = 7.9 - i * 2.55
+        box = FancyBboxPatch((0.15, y - 1.0), 9.6, 1.95,
+                             boxstyle="round,pad=0.04,rounding_size=0.18",
+                             fc=fc, ec=(C_ACCENT if fc == "#FBE4E4" else C_MAIN), lw=1.1)
+        ax2.add_patch(box)
+        ax2.text(0.45, y + 0.52, cond, fontsize=9.5, color="#1F3550")
+        ax2.text(0.45, y - 0.05, how, fontsize=9, color="#1F3550")
+        ax2.text(0.45, y - 0.62, note, fontsize=7.5, color="#8A8A8A")
+    return fig
+
+
+def fig_function_graph(figsize):
+    """函数作图：五步流程 + 一个带斜渐近线的例子"""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1.1, 1]})
+
+    ax1.set_xlim(0, 10)
+    ax1.set_ylim(0, 10.4)
+    ax1.axis("off")
+    steps = [
+        "① 定义域、奇偶性、周期性",
+        "② 求 f′：单调区间与极值",
+        "③ 求 f″：凹凸区间与拐点",
+        "④ 求渐近线（水平 / 垂直 / 斜）",
+        "⑤ 描关键点，按趋势连线",
+    ]
+    for i, txt in enumerate(steps):
+        y = 9.4 - i * 1.9
+        box = FancyBboxPatch((0.15, y - 0.62), 9.5, 1.24,
+                             boxstyle="round,pad=0.04,rounding_size=0.18",
+                             fc=C_FILL if i % 2 == 0 else "white",
+                             ec=C_MAIN if i % 2 == 0 else "#9EB9D4", lw=1.1)
+        ax1.add_patch(box)
+        ax1.text(4.9, y, txt, ha="center", va="center", fontsize=9.2, color="#1F3550")
+        if i < len(steps) - 1:
+            ax1.annotate("", xy=(4.9, y - 1.32), xytext=(4.9, y - 0.72),
+                         arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=1.3))
+    ax1.set_title("作图不是描点，是按信息定形", fontsize=10.5, color="#333333")
+
+    # 右：y = x + 1/x
+    for seg in (np.linspace(-4.5, -0.32, 400), np.linspace(0.32, 4.5, 400)):
+        ax2.plot(seg, seg + 1 / seg, color=C_MAIN, lw=2)
+    xg = np.linspace(-4.4, 4.4, 50)
+    ax2.plot(xg, xg, color=C_ACCENT, lw=1, ls="--")
+    ax2.axvline(0, color="#BBBBBB", lw=1, ls=":")
+    ax2.plot([1, -1], [2, -2], "o", color="#B8860B", ms=6)
+    ax2.annotate("(1,2)", xy=(1, 2), xytext=(1.7, 2.55), fontsize=8, color="#B8860B",
+                 arrowprops=dict(arrowstyle="->", color="#B8860B", lw=0.8))
+    ax2.annotate("(−1,−2)", xy=(-1, -2), xytext=(-2.4, -3.2), fontsize=8, color="#B8860B",
+                 arrowprops=dict(arrowstyle="->", color="#B8860B", lw=0.8))
+    ax2.text(3.1, 2.55, "斜渐近线 y=x", fontsize=8, color=C_ACCENT)
+    ax2.text(-0.42, 3.9, "垂直渐近线 x=0", fontsize=8, color="#8A8A8A", rotation=90,
+             ha="right", va="top")
+    ax2.set_xlim(-4.6, 4.6)
+    ax2.set_ylim(-4.6, 4.6)
+    ax2.set_xticks([-4, -2, 0, 2, 4])
+    ax2.set_yticks([-4, -2, 0, 2, 4])
+    ax2.set_xlabel("x")
+    ax2.set_ylabel("y")
+    ax2.set_title(r"$y=x+\frac{1}{x}$：两条渐近线 + 一对极值", fontsize=10.5, color="#333333")
+    return fig
+
+
+def fig_ode_geometry(figsize):
+    """微分方程的几何应用：切线条件 → 解族"""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1, 0.95]})
+
+    x = np.linspace(-2.2, 2.2, 400)
+    for C, alpha in [(-1.5, 0.45), (0.0, 1.0), (1.5, 0.45)]:
+        ax1.plot(x, x ** 2 + C, color=C_MAIN, lw=1.6, alpha=alpha)
+        ax1.text(2.28, 4.84 + C, f"C={C:+g}", fontsize=8, color=C_MAIN, va="center", alpha=alpha)
+    x0 = 1.0
+    ax1.plot([x0], [x0 ** 2], "o", color=C_ACCENT, ms=6)
+    xs = np.linspace(0.1, 1.9, 40)
+    ax1.plot(xs, 1 + 2 * (xs - x0), color=C_ACCENT, lw=1.8)
+    ax1.annotate(r"切线斜率 $=2x_0$", xy=(1.0, 1.0), xytext=(0.05, 1.9),
+                 fontsize=8.5, color=C_ACCENT,
+                 arrowprops=dict(arrowstyle="->", color=C_ACCENT, lw=0.9))
+    ax1.set_xlim(-2.3, 2.9)
+    ax1.set_ylim(-2.2, 7.1)
+    ax1.set_xlabel("x")
+    ax1.set_ylabel("y")
+    ax1.set_title("条件 y′=2x 给出了一族抛物线", fontsize=10.5, color="#333333")
+
+    ax2.set_xlim(0, 10)
+    ax2.set_ylim(0, 10)
+    ax2.axis("off")
+    steps = ["设未知函数 y = y(x)", "把几何/物理条件译成方程", "代入初始条件定常数", "解出后回代检验"]
+    for i, txt in enumerate(steps):
+        y = 8.0 - i * 2.4
+        box = FancyBboxPatch((0.2, y - 0.85), 9.5, 1.7,
+                             boxstyle="round,pad=0.04,rounding_size=0.18",
+                             fc=C_FILL if i < 3 else "#E8F4E8",
+                             ec=C_MAIN if i < 3 else "#3B7D3B", lw=1.1)
+        ax2.add_patch(box)
+        ax2.text(4.95, y, txt, ha="center", va="center", fontsize=9, color="#1F3550")
+        if i < 3:
+            ax2.annotate("", xy=(4.95, y - 1.5), xytext=(4.95, y - 0.9),
+                         arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=1.3))
+    return fig
+
+
+def fig_ode_rate(figsize):
+    """变化率模型：牛顿冷却定律的三条解曲线"""
+    fig, ax = _new_axes(figsize)
+    t = np.linspace(0, 8, 400)
+    for k, alpha in [(0.3, 0.5), (0.7, 1.0), (1.4, 0.5)]:
+        ax.plot(t, 20 + 80 * np.exp(-k * t), color=C_MAIN, lw=1.8, alpha=alpha)
+    ax.axhline(20, color=C_ACCENT, lw=1.2, ls="--")
+    ax.text(6.2, 23.5, "环境温度 20", fontsize=9, color=C_ACCENT)
+    ax.annotate("初始 100℃", xy=(0, 100), xytext=(0.6, 96), fontsize=9, color=C_MAIN,
+                arrowprops=dict(arrowstyle="->", color=C_MAIN, lw=0.9))
+    ax.text(3.6, 62, r"$\dfrac{dT}{dt}=-k(T-T_0)$,  $T_0=20$", fontsize=11, color="#1F3550")
+    ax.text(3.6, 52, "k 越大，降得越快（三条曲线）", fontsize=8.5, color="#8A8A8A")
+    ax.set_xlim(0, 8)
+    ax.set_ylim(0, 108)
+    ax.set_xlabel("t（时间）")
+    ax.set_ylabel("T（温度）")
+    ax.set_title("冷却问题：温度无限接近环境温度，但不会低于它", fontsize=11, color="#333333")
+    return fig
+
+
 def fig_quadratic_contour(figsize):
     """二次型的等值线：正定 / 不定"""
     fig, axs = plt.subplots(1, 3, figsize=figsize)
@@ -984,6 +1149,10 @@ FIGURES = {
     "eigen-spectrum": fig_eigen_spectrum,
     "quadratic-contour": fig_quadratic_contour,
     "implicit-function": fig_implicit_function,
+    "trig-rational": fig_trig_rational,
+    "function-graph": fig_function_graph,
+    "ode-geometry": fig_ode_geometry,
+    "ode-rate": fig_ode_rate,
     "gaoshu-map": fig_gaoshu_map,
     "quadratic-standard": fig_quadratic_standard,
 }
@@ -1009,6 +1178,10 @@ improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
 multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
 implicit-function | 01-高等数学/images | 9.4 | 4.4 | 180 | on
+trig-rational | 01-高等数学/images | 9.6 | 4.2 | 180 | on
+function-graph | 01-高等数学/images | 9.6 | 4.6 | 180 | on
+ode-geometry | 01-高等数学/images | 9.4 | 4.6 | 180 | on
+ode-rate | 01-高等数学/images | 7.4 | 4.4 | 180 | on
 double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
