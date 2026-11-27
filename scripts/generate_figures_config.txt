@@ -18,6 +18,7 @@ antiderivative-family | 01-高等数学/images | 7.0 | 4.2 | 180 | on
 improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
 multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
+implicit-function | 01-高等数学/images | 9.4 | 4.4 | 180 | on
 double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on

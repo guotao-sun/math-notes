@@ -830,6 +830,71 @@ def fig_gaoshu_map(figsize):
     return fig
 
 
+def fig_implicit_function(figsize):
+    """隐函数：左半流程图，右半圆的隐式表达（F_y≠0 vs 竖直切线）"""
+    from matplotlib.patches import FancyBboxPatch
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize, gridspec_kw={"width_ratios": [1.15, 1]})
+
+    # 左：流程
+    ax1.set_xlim(0, 10)
+    ax1.set_ylim(0, 10)
+    ax1.axis("off")
+    steps = [
+        ("方程 F(x, y) = 0", C_FILL, C_MAIN),
+        ("检查 F_y ≠ 0（局部能解出 y）", "white", "#9EB9D4"),
+        ("两边对 x 求导，把 y 看成 y(x)", C_FILL, C_MAIN),
+        ("解出 y′ = −F_x / F_y", "#FBE4E4", C_ACCENT),
+        ("再求导得 y″；用于切线、极值、凹凸", "white", "#9EB9D4"),
+    ]
+    for i, (txt, fc, ec) in enumerate(steps):
+        y = 8.3 - i * 1.72
+        box = FancyBboxPatch((0.5, y - 0.62), 9.0, 1.24,
+                             boxstyle="round,pad=0.04,rounding_size=0.2",
+                             fc=fc, ec=ec, lw=1.2, zorder=3)
+        ax1.add_patch(box)
+        ax1.text(5.0, y, txt, ha="center", va="center", fontsize=9, color="#1F3550", zorder=4)
+        if i < len(steps) - 1:
+            ax1.annotate("", xy=(5.0, y - 1.14), xytext=(5.0, y - 0.68),
+                         arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=1.3))
+    ax1.set_title("不解出 y，直接在方程上操作", fontsize=11, color="#333333")
+
+    # 右：圆 x²+y²=25 的局部弧（含 P、Q 两点）
+    th = np.linspace(np.deg2rad(-42), np.deg2rad(62), 400)
+    ax2.plot(5 * np.cos(th), 5 * np.sin(th), color=C_MAIN, lw=2.4)
+    ax2.set_aspect("equal")
+    ax2.set_xlim(-0.3, 8.6)
+    ax2.set_ylim(-4.0, 6.4)
+    ax2.set_xticks([])
+    ax2.set_yticks([])
+    for s in ("top", "right"):
+        ax2.spines[s].set_visible(False)
+    ax2.spines["left"].set_color("#BBBBBB")
+    ax2.spines["bottom"].set_color("#BBBBBB")
+
+    # P(3,4)：正常切点
+    ax2.plot([0, 3], [0, 4], color="#AAAAAA", lw=1, ls="--")
+    ax2.plot(3, 4, "o", color=C_ACCENT, ms=7, zorder=5)
+    xs = np.linspace(0.6, 5.6, 50)
+    ax2.plot(xs, 4 - 0.75 * (xs - 3), color=C_ACCENT, lw=1.8)
+    ax2.text(3.42, 4.9, "P(3,4)：F_y=8≠0\ny′=−x/y=−3/4", fontsize=8.5, color=C_ACCENT,
+             bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.75))
+    ax2.text(0.05, 1.15, "半径斜率 4/3\n切线与之垂直", fontsize=7.5, color="#8A8A8A")
+
+    # Q(5,0)：竖直切线
+    ax2.plot(5, 0, "o", color="#B8860B", ms=7, zorder=5)
+    ax2.plot([5, 5], [-2.4, 2.4], color="#B8860B", lw=1.8)
+    ax2.annotate("Q(5,0)：F_y=0\n切线竖直，y′不存在", xy=(5.05, -0.05), xytext=(5.55, -3.6),
+                 fontsize=8.5, color="#B8860B",
+                 arrowprops=dict(arrowstyle="->", color="#B8860B", lw=0.9))
+    ax2.text(5.2, 2.35, "此点交换角色：\nx 可写成 x(y)", fontsize=7.5, color="#B8860B",
+             bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.7))
+
+    ax2.set_title("同一个圆，两个点的处境不同", fontsize=11, color="#333333")
+    plt.subplots_adjust(wspace=0.08)
+    return fig
+
+
 def fig_quadratic_contour(figsize):
     """二次型的等值线：正定 / 不定"""
     fig, axs = plt.subplots(1, 3, figsize=figsize)
@@ -918,6 +983,7 @@ FIGURES = {
     "eigen-direction": fig_eigen_direction,
     "eigen-spectrum": fig_eigen_spectrum,
     "quadratic-contour": fig_quadratic_contour,
+    "implicit-function": fig_implicit_function,
     "gaoshu-map": fig_gaoshu_map,
     "quadratic-standard": fig_quadratic_standard,
 }
@@ -942,6 +1008,7 @@ antiderivative-family | 01-高等数学/images | 7.0 | 4.2 | 180 | on
 improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
 multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
+implicit-function | 01-高等数学/images | 9.4 | 4.4 | 180 | on
 double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
 double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
 ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
