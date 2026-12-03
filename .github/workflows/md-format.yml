@@ -5,11 +5,9 @@ on:
   push:
     paths:
       - "**/*.md"
-      - "scripts/**"
   pull_request:
     paths:
       - "**/*.md"
-      - "scripts/**"
 
 jobs:
   check:
