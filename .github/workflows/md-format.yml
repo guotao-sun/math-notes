@@ -1,12 +1,15 @@
 name: md-format
 
 on:
+  workflow_dispatch:          # 手动点一次也能跑
   push:
     paths:
       - "**/*.md"
+      - "scripts/**"
   pull_request:
     paths:
       - "**/*.md"
+      - "scripts/**"
 
 jobs:
   check:
