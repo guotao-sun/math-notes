@@ -1,0 +1,21 @@
+# make_a_level_pdf_config.txt —— A 级保命公式单页 PDF 生成配置
+# 每行 key = value，# 开头为注释
+
+src_md        = 01-高等数学/00-公式速查.md
+start_heading = ## A 级
+end_heading   = ## B 级
+out_pdf       = 01-高等数学/数学二-A级保命公式-一页打印.pdf
+
+page_size  = A4
+margin_mm  = 5
+font_pt    = 7.7
+math_scale = 0.77
+title_pt   = 12.5
+label_pt   = 9.0
+
+short_max_chars  = 62
+short_grid_cols  = 3
+
+cjk_font   = Noto Serif CJK SC
+katex_dir  = /home/user/.cache/kv/node_modules/katex
+chromium   = /usr/local/bin/chromium
