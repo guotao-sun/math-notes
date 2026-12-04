@@ -6,28 +6,28 @@
 dpi = 180
 
 [figures]
-limit-epsilon-delta | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-limit-one-sided | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-derivative-secant | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-derivative-rate | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-mvt-lagrange | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-monotone-extremum | 01-高等数学/images | 7.0 | 5.2 | 180 | on
-riemann-sum | 01-高等数学/images | 8.0 | 3.6 | 180 | on
-definite-area | 01-高等数学/images | 7.0 | 4.0 | 180 | on
-antiderivative-family | 01-高等数学/images | 7.0 | 4.2 | 180 | on
-improper-integral | 01-高等数学/images | 8.0 | 3.8 | 180 | on
-multivar-partial | 01-高等数学/images | 6.4 | 4.6 | 180 | on
-multivar-extremum | 01-高等数学/images | 8.0 | 4.0 | 180 | on
-implicit-function | 01-高等数学/images | 9.4 | 4.4 | 180 | on
-trig-rational | 01-高等数学/images | 9.6 | 4.2 | 180 | on
-function-graph | 01-高等数学/images | 9.6 | 4.6 | 180 | on
-ode-geometry | 01-高等数学/images | 9.4 | 4.6 | 180 | on
-ode-rate | 01-高等数学/images | 7.4 | 4.4 | 180 | on
-double-integral-region | 01-高等数学/images | 7.0 | 4.4 | 180 | on
-double-integral-polar | 01-高等数学/images | 6.4 | 4.6 | 180 | on
-ode-direction-field | 01-高等数学/images | 7.0 | 4.4 | 180 | on
-ode-second-order | 01-高等数学/images | 7.0 | 4.0 | 180 | on
-gaoshu-map | 01-高等数学/images | 8.4 | 6.4 | 180 | on
+limit-epsilon-delta | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+limit-one-sided | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+derivative-secant | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+derivative-rate | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+mvt-lagrange | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+monotone-extremum | 01-高等数学/01-一元函数微积分/images | 7.0 | 5.2 | 180 | on
+riemann-sum | 01-高等数学/01-一元函数微积分/images | 8.0 | 3.6 | 180 | on
+definite-area | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.0 | 180 | on
+antiderivative-family | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.2 | 180 | on
+improper-integral | 01-高等数学/01-一元函数微积分/images | 8.0 | 3.8 | 180 | on
+multivar-partial | 01-高等数学/02-多元函数微分学/images | 6.4 | 4.6 | 180 | on
+multivar-extremum | 01-高等数学/02-多元函数微分学/images | 8.0 | 4.0 | 180 | on
+implicit-function | 01-高等数学/02-多元函数微分学/images | 9.4 | 4.4 | 180 | on
+trig-rational | 01-高等数学/01-一元函数微积分/专题/images | 9.6 | 4.2 | 180 | on
+function-graph | 01-高等数学/01-一元函数微积分/专题/images | 9.6 | 4.6 | 180 | on
+ode-geometry | 01-高等数学/01-一元函数微积分/专题/images | 9.4 | 4.6 | 180 | on
+ode-rate | 01-高等数学/01-一元函数微积分/专题/images | 7.4 | 4.4 | 180 | on
+double-integral-region | 01-高等数学/03-重积分/images | 7.0 | 4.4 | 180 | on
+double-integral-polar | 01-高等数学/03-重积分/images | 6.4 | 4.6 | 180 | on
+ode-direction-field | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.4 | 180 | on
+ode-second-order | 01-高等数学/01-一元函数微积分/images | 7.0 | 4.0 | 180 | on
+gaoshu-map | 01-高等数学/00-总览与导航/images | 8.4 | 6.4 | 180 | on
 
 det-area | 02-线性代数/images | 6.6 | 4.4 | 180 | on
 det-expand | 02-线性代数/images | 8.0 | 4.4 | 180 | on

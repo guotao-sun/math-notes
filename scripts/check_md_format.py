@@ -3,7 +3,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
 
 用法：
     python3 scripts/check_md_format.py                # 检查全仓库 md
-    python3 scripts/check_md_format.py 01-高等数学/09-常微分方程.md
+    python3 scripts/check_md_format.py 01-高等数学/01-一元函数微积分/07-常微分方程.md
     python3 scripts/check_md_format.py --fix          # 自动补开界符前的空格（只修能安全修的）
     python3 scripts/check_md_format.py --no-katex     # 跳过 KaTeX 编译（CI 无 node 时用）
 

@@ -18,10 +18,10 @@ import tempfile
 DEFAULT_CONFIG_TEXT = """# make_a_level_pdf_config.txt —— A 级保命公式单页 PDF 生成配置
 # 每行 key = value，# 开头为注释
 
-src_md        = 01-高等数学/00-公式速查.md
+src_md        = 01-高等数学/00-总览与导航/00-公式速查.md
 start_heading = ## A 级
 end_heading   = ## B 级
-out_pdf       = 01-高等数学/数学二-A级保命公式-一页打印.pdf
+out_pdf       = 01-高等数学/00-总览与导航/数学二-A级保命公式-一页打印.pdf
 
 page_size  = A4
 margin_mm  = 7
