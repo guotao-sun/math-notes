@@ -18,4 +18,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: 公式格式自检（不含 KaTeX 编译）
+        # 规则 R1–R10 全在 scripts/check_md_format.py 里，其中 R10 规定
+        # 公式内多行环境（cases / pmatrix / vmatrix / aligned）换行一律用 \cr，
+        # 因为 GitHub 的 Markdown 预处理器会把 \\ 吞成一个 \，KaTeX 收到 \0 直接报错。
         run: python3 scripts/check_md_format.py --no-katex

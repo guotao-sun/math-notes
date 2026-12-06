@@ -19,6 +19,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R7  上标禁止裸 *（必须 \ast）
   R8  表格单元格里的 $...$ 内不能有裸 |
   R9  KaTeX 编译（throwOnError）
+  R10 公式内禁止 \\\\ 换行（GitHub 预处理器会吞掉一个反斜杠，改 \\cr）
 """
 
 import argparse
@@ -41,6 +42,31 @@ CJK_OR_FULLWIDTH = re.compile(
 
 def strip_display(text):
     return DISPLAY.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+
+
+def mask_code_fences(text):
+    """把 ``` 围栏内的内容替换成等长空格，保留偏移量，避免误判代码块。"""
+    out = []
+    in_fence = False
+    for line in text.splitlines(keepends=True):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            out.append(" " * len(line))
+            continue
+        out.append(" " * len(line) if in_fence else line)
+    return "".join(out)
+
+
+def iter_math_spans(text):
+    """返回所有 math 区段（$$ 块与行内 $...$）的 (start, end) 偏移。"""
+    masked = mask_code_fences(text)
+    spans = [m.span() for m in DISPLAY.finditer(masked)]
+    spans += [m.span() for m in INLINE.finditer(masked)]
+    return masked, sorted(spans)
+
+
+def line_of(text, offset):
+    return text.count("\n", 0, offset) + 1
 
 
 def check_file(path, do_katex):
@@ -79,6 +105,13 @@ def check_file(path, do_katex):
                 if "|" in m.group(1):
                     errs.append((i, "R8", "表格单元格公式内含裸 |：%s" % m.group(0)[:30]))
 
+    masked, spans = iter_math_spans(raw)
+    for st, en in spans:
+        seg = raw[st:en]
+        if "\\\\" in seg:
+            errs.append((line_of(raw, st), "R10",
+                         "公式内用 \\\\ 换行，GitHub 预处理器会吞掉一个反斜杠（KaTeX 收到 \\0 报错），改 \\cr：%s" % seg.strip()[:40]))
+
     for m in DISPLAY.finditer(raw):
         formulas.append(m.group(0)[2:-2])
 
@@ -114,8 +147,25 @@ console.log(JSON.stringify(bad));
     return [(0, "R9", "KaTeX 编译失败：%s ← %s" % (b[2][:40], b[1][:40])) for b in bad]
 
 
+def convert_cr(text):
+    """把公式区段内的 \\\\ 换成 \\cr（GitHub 预处理不会吞 \\c）。"""
+    _, spans = iter_math_spans(text)
+    total = 0
+    for st, en in reversed(spans):
+        seg = text[st:en]
+        new = seg.replace("\\\\", "\\cr")
+        # \cr 后面紧跟字母会被当成控制词（\crb_1），补一个空格
+        new, k = re.subn(r"\\cr(?=[A-Za-z])", lambda m: "\\cr ", new)
+        n1 = seg.count("\\\\")
+        if new != seg:
+            total += n1 + k
+            text = text[:st] + new + text[en:]
+    return text, total
+
+
 def fix_file(path):
     raw = open(path, encoding="utf-8").read()
+    raw, n_cr = convert_cr(raw)
     out = []
     changed = 0
     for line in raw.split("\n"):
@@ -131,9 +181,9 @@ def fix_file(path):
                 changed += 1
 
         out.append(new)
-    if changed:
+    if changed or n_cr:
         open(path, "w", encoding="utf-8").write("\n".join(out))
-    return changed
+    return changed + n_cr
 
 
 def main():
@@ -146,7 +196,7 @@ def main():
     files = args.files or sorted(glob.glob("**/*.md", recursive=True))
     if args.fix:
         total = sum(fix_file(f) for f in files)
-        print("自动补空格：%d 处" % total)
+        print("自动修复：%d 处（补空格 + 公式内 \\\\ → \\cr）" % total)
 
     total_err = 0
     total_f = 0
