@@ -20,8 +20,9 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R8  表格单元格里的 $...$ 内不能有裸 |
   R9  KaTeX 编译（throwOnError）
   R10 公式内禁止 \\\\ 换行（GitHub 预处理器会吞掉一个反斜杠，改 \\cr）
-  R11 公式内禁止裸 < >（会被当成 HTML 标签开头把公式截断，改 \\lt \\gt）
+  R11 公式内禁止裸 < >（避开 Markdown 的 HTML／自动链接识别，改 \\lt \\gt）
   R12 单行 $$ 块里塞多行环境（vmatrix/pmatrix/cases/aligned…）且超过 140 字符，改分行写
+  R13 公式内禁止 `](` / `![`（Markdown 会当链接/图片语法，把整块公式吃掉，量之间补空格或 \\cdot）
 """
 
 import argparse
@@ -121,6 +122,10 @@ def check_file(path, do_katex):
             ch = b.group(0)
             errs.append((line_of(raw, st + b.start()), "R11",
                          "bare %s inside math, write %s: %s" % (ch, "\\lt" if ch == "<" else "\\gt", seg.strip()[:40])))
+        for b in re.finditer(r"\]\(|!\[", seg):
+            errs.append((line_of(raw, st + b.start()), "R13",
+                         "Markdown link/image syntax %r inside math, it swallows the whole formula: %s"
+                         % (b.group(0), seg.strip()[:40])))
 
     for m in DISPLAY.finditer(raw):
         seg = m.group(0)
@@ -187,7 +192,9 @@ def fix_math_spans(text):
             return "\\lt" if m.group(0) == "<" else "\\gt"
 
         new, k3 = re.subn(r"[<>]", to_macro_plain, new)
-        n = seg.count("\\\\") + k1 + k2 + k3
+        # ]( 会被 Markdown 当链接语法，量之间补一个空格（TeX 数学模式下空格不产生间距，视觉不变）
+        new, k4 = re.subn(r"\]\(", "] (", new)
+        n = seg.count("\\\\") + k1 + k2 + k3 + k4
         if new != seg:
             total += n
             text = text[:st] + new + text[en:]

@@ -18,9 +18,10 @@ jobs:
         with:
           python-version: "3.11"
       - name: 公式格式自检（不含 KaTeX 编译）
-        # 规则 R1–R12 全在 scripts/check_md_format.py 里，其中：
+        # 规则 R1–R13 全在 scripts/check_md_format.py 里，其中：
         # R10 公式内多行环境（cases / pmatrix / vmatrix / aligned）换行一律用 \cr，
         #     因为 GitHub 的 Markdown 预处理器会把 \\ 吞成一个 \。
-        # R11 公式内不写裸 < >，统一 \lt \gt（裸 < 会被当成 HTML 标签开头，把公式截断）。
+        # R11 公式内不写裸 < >，统一 \lt \gt（避开 Markdown 的 HTML/自动链接识别，最稳妥）。
         # R12 单行 $$ 块里塞多行环境且超过 140 字符的，改成分行写。
+        # R13 公式内不写 `](` / `![`（Markdown 当链接/图片语法，整块公式被吃掉），量之间补空格或 \cdot。
         run: python3 scripts/check_md_format.py --no-katex
