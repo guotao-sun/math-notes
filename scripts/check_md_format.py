@@ -23,6 +23,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R11 公式内禁止裸 < >（避开 Markdown 的 HTML／自动链接识别，改 \\lt \\gt）
   R12 单行 $$ 块里塞多行环境（vmatrix/pmatrix/cases/aligned…）且超过 140 字符，改分行写
   R13 公式内禁止 `](` / `![`（Markdown 会当链接/图片语法，把整块公式吃掉，量之间补空格或 \\cdot）
+  R14 行内公式里禁止 \\begin{...} 环境（GitHub 会把整段当普通文本，矩阵一律写成 $$ 块）
 """
 
 import argparse
@@ -126,6 +127,10 @@ def check_file(path, do_katex):
             errs.append((line_of(raw, st + b.start()), "R13",
                          "Markdown link/image syntax %r inside math, it swallows the whole formula: %s"
                          % (b.group(0), seg.strip()[:40])))
+        if not seg.startswith("$$") and "\\begin{" in seg:
+            errs.append((line_of(raw, st), "R14",
+                         "\\begin{...} environment inside inline math, GitHub renders the whole span as plain text, move it to a $$ block: %s"
+                         % seg.strip()[:40]))
 
     for m in DISPLAY.finditer(raw):
         seg = m.group(0)
