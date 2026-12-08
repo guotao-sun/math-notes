@@ -36,6 +36,10 @@ GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样
   3. `](` 相邻会被当成 Markdown 链接，整块公式降级成 <a href="...">…</a>，连 math-renderer 都不出现（R13）。
   4. `\\\\` 会被预处理器吞成一个反斜杠，多行环境换行必须写 \\cr（R10）。
   5. 裸 < > 会被当成 HTML 标签／自动链接的起头，统一写 \\lt \\gt（R11）。
+  6. 多行 $$ 块里"等号独占一行"会翻车：上一行以 \end{vmatrix} 结尾、下一行只有一个 =，
+     Markdown 会把上一行当成 setext 一级标题，整块公式直接变成 <h1>，其它块照常渲染，只有它不出现（R15）。
+     原始手稿常见的写法是 \[ \] 定界 + \\ 换行 + 等号独占一行，直接搬进 md 会同时中 R5、R10、R15。
+     正确写法：定界用 $$，换行用 \cr，等号接在上一行末尾（$$...\end{vmatrix}=\begin{vmatrix}...）。
 
   自查办法（改完公式想确认真能渲染时用，比反复 push 看页面快）：
      POST https://api.github.com/markdown  body={"text": "<待测片段>", "mode": "gfm"}
