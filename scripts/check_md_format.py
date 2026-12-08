@@ -4,7 +4,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
 用法：
     python3 scripts/check_md_format.py                # 检查全仓库 md
     python3 scripts/check_md_format.py 01-高等数学/01-一元函数微积分/07-常微分方程.md
-    python3 scripts/check_md_format.py --fix          # 自动补开界符前的空格（只修能安全修的）
+    python3 scripts/check_md_format.py --fix          # 自动补开界符前的空格、\\\\ → \\cr、< > → \\lt \\gt
     python3 scripts/check_md_format.py --no-katex     # 跳过 KaTeX 编译（CI 无 node 时用）
 
 退出码：0 全通过，1 有错误。
@@ -20,6 +20,8 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R8  表格单元格里的 $...$ 内不能有裸 |
   R9  KaTeX 编译（throwOnError）
   R10 公式内禁止 \\\\ 换行（GitHub 预处理器会吞掉一个反斜杠，改 \\cr）
+  R11 公式内禁止裸 < >（会被当成 HTML 标签开头把公式截断，改 \\lt \\gt）
+  R12 单行 $$ 块里塞多行环境（vmatrix/pmatrix/cases/aligned…）且超过 140 字符，改分行写
 """
 
 import argparse
@@ -38,6 +40,10 @@ INLINE = re.compile(r"(?<![$])\$(?![$])([^$\n]+?)\$(?!\$)")
 CJK_OR_FULLWIDTH = re.compile(
     "[\u3000-\u303f\uff00-\uffef\u4e00-\u9fff\u2018\u2019\u201c\u201d\u0022\u0027*]"
 )
+MULTIROW_ENV = re.compile(
+    r"\\begin\{(vmatrix|pmatrix|Vmatrix|bmatrix|Bmatrix|array|aligned|cases)\}"
+)
+LONG_BLOCK = 140
 
 
 def strip_display(text):
@@ -79,38 +85,51 @@ def check_file(path, do_katex):
 
     for i, line in enumerate(flat, 1):
         if line.count("$") % 2:
-            errs.append((i, "R1", "本行 $ 个数为奇数，有公式没闭合"))
+            errs.append((i, "R1", "odd number of $ on this line, some formula is not closed"))
         for m in INLINE.finditer(line):
             st = m.start()
             prev = line[st - 1] if st > 0 else ""
             if prev and not prev.isspace():
-                errs.append((i, "R2", "开界符前是 %r，需留空格：%s" % (prev, m.group(0)[:30])))
+                errs.append((i, "R2", "char before opening $ is %r, need a space: %s" % (prev, m.group(0)[:30])))
             nxt = line[m.end()] if m.end() < len(line) else ""
             if nxt == "*":
-                warns.append((i, "W3", "闭界符后紧跟 *（实测不影响渲染，仅提示）：%s" % m.group(0)[:30]))
+                warns.append((i, "W3", "closing $ followed by * (harmless in practice, warn only): %s" % m.group(0)[:30]))
             formulas.append(m.group(1))
 
     for i, line in enumerate(lines, 1):
         if "\\," in line:
-            errs.append((i, "R4", "用了 \\, 细空格，改 \\ 或 \\ \\mathrm{d}"))
+            errs.append((i, "R4", "use of \\, thin space, write \\  or \\ \\mathrm{d} instead"))
         if "\\[" in line or "\\]" in line:
-            errs.append((i, "R5", "\\[ \\] 定界，GitHub 不渲染，改 $$"))
+            errs.append((i, "R5", "\\[ \\] delimiter, GitHub does not render it, use $$"))
         for bad in ("\\operatorname", "\\label", "\\tag", "\\newcommand"):
             if bad in line:
-                errs.append((i, "R6", "禁用宏 %s" % bad))
+                errs.append((i, "R6", "macro %s is banned" % bad))
         if re.search(r"\^\s*\{?\s*\*", line):
-            errs.append((i, "R7", "上标用了裸 *，改 \\ast"))
+            errs.append((i, "R7", "bare * in superscript, use \\ast"))
         if line.lstrip().startswith("|"):
             for m in INLINE.finditer(line):
                 if "|" in m.group(1):
-                    errs.append((i, "R8", "表格单元格公式内含裸 |：%s" % m.group(0)[:30]))
+                    errs.append((i, "R8", "bare | inside a table-cell formula: %s" % m.group(0)[:30]))
 
     masked, spans = iter_math_spans(raw)
     for st, en in spans:
         seg = raw[st:en]
         if "\\\\" in seg:
             errs.append((line_of(raw, st), "R10",
-                         "公式内用 \\\\ 换行，GitHub 预处理器会吞掉一个反斜杠（KaTeX 收到 \\0 报错），改 \\cr：%s" % seg.strip()[:40]))
+                         "\\\\ line break inside math, GitHub preprocessor eats one backslash (write \\cr): %s" % seg.strip()[:40]))
+        for b in re.finditer(r"[<>]", seg):
+            ch = b.group(0)
+            errs.append((line_of(raw, st + b.start()), "R11",
+                         "bare %s inside math, write %s: %s" % (ch, "\\lt" if ch == "<" else "\\gt", seg.strip()[:40])))
+
+    for m in DISPLAY.finditer(raw):
+        seg = m.group(0)
+        if "\n" in seg:
+            continue
+        if len(seg) > LONG_BLOCK and MULTIROW_ENV.search(seg):
+            errs.append((line_of(raw, m.start()), "R12",
+                         "single-line block of %d chars with a multi-row environment, split it into rows: %s"
+                         % (len(seg), seg.strip()[:40])))
 
     for m in DISPLAY.finditer(raw):
         formulas.append(m.group(0)[2:-2])
@@ -123,7 +142,7 @@ def check_file(path, do_katex):
 
 def katex_check(formulas):
     if not os.path.isdir(KATEX_DIR):
-        print("! 找不到 KaTeX（%s），R9 跳过" % KATEX_DIR, file=sys.stderr)
+        print("! KaTeX not found (%s), skip R9" % KATEX_DIR, file=sys.stderr)
         return []
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as fh:
         json.dump(formulas, fh, ensure_ascii=False)
@@ -141,31 +160,46 @@ console.log(JSON.stringify(bad));
     )
     os.unlink(tmp)
     if out.returncode:
-        print("! KaTeX 调用失败：%s" % out.stderr.strip()[:200], file=sys.stderr)
+        print("! KaTeX call failed: %s" % out.stderr.strip()[:200], file=sys.stderr)
         return []
     bad = json.loads(out.stdout or "[]")
-    return [(0, "R9", "KaTeX 编译失败：%s ← %s" % (b[2][:40], b[1][:40])) for b in bad]
+    return [(0, "R9", "KaTeX compile error: %s <- %s" % (b[2][:40], b[1][:40])) for b in bad]
 
 
-def convert_cr(text):
-    """把公式区段内的 \\\\ 换成 \\cr（GitHub 预处理不会吞 \\c）。"""
+def fix_math_spans(text):
+    """把公式区段内的 \\\\ 换成 \\cr，裸 < > 换成 \\lt \\gt（后面跟字母时补一个空格）。"""
     _, spans = iter_math_spans(text)
     total = 0
     for st, en in reversed(spans):
         seg = text[st:en]
         new = seg.replace("\\\\", "\\cr")
         # \cr 后面紧跟字母会被当成控制词（\crb_1），补一个空格
-        new, k = re.subn(r"\\cr(?=[A-Za-z])", lambda m: "\\cr ", new)
-        n1 = seg.count("\\\\")
+        new, k1 = re.subn(r"\\cr(?=[A-Za-z])", lambda m: "\\cr ", new)
+
+        def to_macro(m):
+            macro = "\\lt" if m.group(1) == "<" else "\\gt"
+            # \lt/\gt 后面紧跟字母会被当成控制词（\ltn），补一个空格
+            return macro + (" " if m.group(2) else "")
+
+        new, k2 = re.subn(r"([<>])(?=([A-Za-z]))", to_macro, new)
+
+        def to_macro_plain(m):
+            return "\\lt" if m.group(0) == "<" else "\\gt"
+
+        new, k3 = re.subn(r"[<>]", to_macro_plain, new)
+        n = seg.count("\\\\") + k1 + k2 + k3
         if new != seg:
-            total += n1 + k
+            total += n
             text = text[:st] + new + text[en:]
     return text, total
 
 
 def fix_file(path):
-    raw = open(path, encoding="utf-8").read()
-    raw, n_cr = convert_cr(raw)
+    with open(path, encoding="utf-8", newline="") as fh:
+        orig = fh.read()
+    crlf = "\r\n" in orig
+    raw = orig.replace("\r\n", "\n")
+    raw, n_math = fix_math_spans(raw)
     out = []
     changed = 0
     for line in raw.split("\n"):
@@ -181,9 +215,11 @@ def fix_file(path):
                 changed += 1
 
         out.append(new)
-    if changed or n_cr:
-        open(path, "w", encoding="utf-8").write("\n".join(out))
-    return changed + n_cr
+
+    if changed or n_math:
+        with open(path, "w", encoding="utf-8", newline="\r\n" if crlf else "\n") as fh:
+            fh.write("\n".join(out))
+    return changed + n_math
 
 
 def main():
@@ -196,22 +232,31 @@ def main():
     files = args.files or sorted(glob.glob("**/*.md", recursive=True))
     if args.fix:
         total = sum(fix_file(f) for f in files)
-        print("自动修复：%d 处（补空格 + 公式内 \\\\ → \\cr）" % total)
+        print("auto-fixed: %d spot(s) (space before $, \\\\ -> \\cr, < > -> \\lt \\gt)" % total)
 
     total_err = 0
+    total_warn = 0
     total_f = 0
     for f in files:
         errs, warns, nf = check_file(f, not args.no_katex)
         total_f += nf
+        total_warn += len(warns)
         if errs:
             total_err += len(errs)
-            print("\n%s  (%d 公式, %d 问题)" % (f, nf, len(errs)))
+            print("\n%s  (%d formulas, %d problem(s))" % (f, nf, len(errs)))
             for i, code, msg in errs[:40]:
                 print("  %s:%s  %s" % (i or "-", code, msg))
             if len(errs) > 40:
-                print("  …… 还有 %d 条" % (len(errs) - 40))
+                print("  ... %d more" % (len(errs) - 40))
+        if warns:
+            print("\n%s  (%d warning(s))" % (f, len(warns)))
+            for i, code, msg in warns[:10]:
+                print("  %s:%s  %s" % (i or "-", code, msg))
+            if len(warns) > 10:
+                print("  ... %d more" % (len(warns) - 10))
 
-    print("\n合计：%d 个文件，%d 个公式，%d 个问题" % (len(files), total_f, total_err))
+    print("\nSummary: %d file(s), %d formula(s), %d problem(s), %d warning(s)"
+          % (len(files), total_f, total_err, total_warn))
     sys.exit(1 if total_err else 0)
 
 
