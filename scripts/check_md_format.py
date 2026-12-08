@@ -24,6 +24,22 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R12 单行 $$ 块里塞多行环境（vmatrix/pmatrix/cases/aligned…）且超过 140 字符，改分行写
   R13 公式内禁止 `](` / `![`（Markdown 会当链接/图片语法，把整块公式吃掉，量之间补空格或 \\cdot）
   R14 行内公式里禁止 \\begin{...} 环境（GitHub 会把整段当普通文本，矩阵一律写成 $$ 块）
+
+GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样确认过，不是猜的）：
+
+  1. 行内公式里可以出现 \\cr，但一旦出现 \\begin{...} 环境（vmatrix/pmatrix/cases/aligned…），
+     整段会被当成普通文本，一个字符都不渲染。症状很迷惑：同一段话里 $a_{12}=2$、$(-1)^{1+2}=-1$
+     正常，夹在中间的 $D=\\begin{vmatrix}...\\end{vmatrix}$ 却原样裸露，看着像"半句渲染半句不渲染"。
+     所以矩阵、方程组、多行推导一律写成 $$ 块（R14）。
+  2. \\(...\\) 定界符不被支持，会被当成普通括号文本，只能靠 $ 或 $$。
+  3. `](` 相邻会被当成 Markdown 链接，整块公式降级成 <a href="...">…</a>，连 math-renderer 都不出现（R13）。
+  4. `\\\\` 会被预处理器吞成一个反斜杠，多行环境换行必须写 \\cr（R10）。
+  5. 裸 < > 会被当成 HTML 标签／自动链接的起头，统一写 \\lt \\gt（R11）。
+
+  自查办法（改完公式想确认真能渲染时用，比反复 push 看页面快）：
+     POST https://api.github.com/markdown  body={"text": "<待测片段>", "mode": "gfm"}
+     返回体里出现 math-renderer class="js-display-math" / "js-inline-math" 才算被识别成公式；
+     若看到 <p>$$...$$</p> 或裸露的 \\begin，说明被 Markdown 层吃掉了。
 """
 
 import argparse
@@ -127,6 +143,7 @@ def check_file(path, do_katex):
             errs.append((line_of(raw, st + b.start()), "R13",
                          "Markdown link/image syntax %r inside math, it swallows the whole formula: %s"
                          % (b.group(0), seg.strip()[:40])))
+        # 行内公式允许 \cr，但不允许 \begin{...}：GitHub 会把带环境的整段当普通文本
         if not seg.startswith("$$") and "\\begin{" in seg:
             errs.append((line_of(raw, st), "R14",
                          "\\begin{...} environment inside inline math, GitHub renders the whole span as plain text, move it to a $$ block: %s"
