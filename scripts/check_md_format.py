@@ -24,6 +24,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R12 单行 $$ 块里塞多行环境（vmatrix/pmatrix/cases/aligned…）且超过 140 字符，改分行写
   R13 公式内禁止 `](` / `![`（Markdown 会当链接/图片语法，把整块公式吃掉，量之间补空格或 \\cdot）
   R14 行内公式里禁止 \\begin{...} 环境（GitHub 会把整段当普通文本，矩阵一律写成 $$ 块）
+  R15 多行 $$ 块内禁止只由 = 组成的独立行（Markdown 会把它上一行当 setext 标题，整块公式变成 <h1>）
 
 GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样确认过，不是猜的）：
 
@@ -157,6 +158,16 @@ def check_file(path, do_katex):
             errs.append((line_of(raw, m.start()), "R12",
                          "single-line block of %d chars with a multi-row environment, split it into rows: %s"
                          % (len(seg), seg.strip()[:40])))
+
+    for m in DISPLAY.finditer(raw):
+        seg = m.group(0)
+        if "\n" in seg:
+            base = line_of(raw, m.start())
+            for k, row in enumerate(seg.split("\n")):
+                # 只有 = 的独立行会被 Markdown 当成 setext 一级标题，整块公式变 <h1>
+                if re.fullmatch(r"=+", row.strip()):
+                    errs.append((base + k, "R15",
+                                 "line made of only '=' inside a $$ block, Markdown turns the previous line into a setext heading, the block stops rendering"))
 
     for m in DISPLAY.finditer(raw):
         formulas.append(m.group(0)[2:-2])
