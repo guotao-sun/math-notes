@@ -711,24 +711,34 @@ def fig_eigen_direction(figsize):
     """特征向量：被 A 作用后方向不变，只按 λ 缩放"""
     fig, ax = _new_axes(figsize)
     A = np.array([[1.8, 0.6], [0.6, 1.2]])
-    vals, vecs = np.linalg.eigh(A)
+    vals, vecs = np.linalg.eigh(A)          # 升序：lambda1 < lambda2
 
     for i, (lam, v) in enumerate(zip(vals, vecs)):
         col = [C_ACCENT, "#3B7D3B"][i]
-        ax.annotate("", xy=2.4 * v, xytext=(0, 0),
-                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2.2))
-        ax.annotate("", xy=2.4 * lam * v, xytext=(0, 0),
-                    arrowprops=dict(arrowstyle="-|>", color=col, lw=1.2, alpha=0.55, ls="--"))
-        ax.text(*(2.4 * v + np.array([0.08, 0.1])), f"v{i + 1}", color=col, fontsize=10)
-        ax.text(*(2.4 * lam * v + np.array([-0.55, 0.25])), rf"$\lambda_{i + 1}={lam:.2f}$",
-                color=col, fontsize=9.5)
+        if v[1] < 0:                        # 统一指向上半平面，箭头不会被裁掉
+            v = -v
+        # 特征方向（虚线延长），强调"整条直线上的向量都被压/拉"
+        ax.plot([-1.9 * v[0], 1.9 * v[0]], [-1.9 * v[1], 1.9 * v[1]],
+                color=col, lw=0.8, ls=":", alpha=0.55, zorder=0)
+        # 原特征向量 v（实线箭头，单位长）
+        ax.annotate("", xy=v, xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=2.4))
+        # A v = lambda v（虚线箭头，长度就是 lambda）
+        ax.annotate("", xy=lam * v, xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color=col, lw=1.6, alpha=0.75, ls="--"))
+        # 标签位置手工排布（两个方向固定，避免互相压字）
+        v_pos = [(-0.66, 0.62, "right"), (0.62, 0.66, "left")][i]
+        lam_pos = [(-0.80, 1.02, "right"), (1.32, 1.62, "left")][i]
+        ax.text(v_pos[0], v_pos[1], rf"$v_{i + 1}$", color=col, fontsize=10.5, ha=v_pos[2])
+        ax.text(lam_pos[0], lam_pos[1],
+                rf"$Av_{i + 1}=\lambda_{i + 1}v_{i + 1}$" + "\n" + rf"$\lambda_{i + 1}={lam:.2f}$",
+                color=col, fontsize=8.5, va="bottom", ha=lam_pos[2])
 
-    xs = np.linspace(-1.6, 1.6, 10)
     ax.axhline(0, color="#EEEEEE", lw=0.8, zorder=0)
     ax.axvline(0, color="#EEEEEE", lw=0.8, zorder=0)
     ax.plot(0, 0, "o", color="#333333", ms=4)
-    ax.set_xlim(-1.9, 2.9)
-    ax.set_ylim(-0.4, 2.6)
+    ax.set_xlim(-1.9, 2.4)
+    ax.set_ylim(-0.05, 2.45)
     ax.set_aspect("equal")
     ax.set_xticks([])
     ax.set_yticks([])
