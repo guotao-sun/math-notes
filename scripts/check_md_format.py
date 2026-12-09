@@ -25,6 +25,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R13 公式内禁止 `](` / `![`（Markdown 会当链接/图片语法，把整块公式吃掉，量之间补空格或 \\cdot）
   R14 行内公式里禁止 \\begin{...} 环境（GitHub 会把整段当普通文本，矩阵一律写成 $$ 块）
   R15 多行 $$ 块内禁止只由 = 组成的独立行（Markdown 会把它上一行当 setext 标题，整块公式变成 <h1>）
+  R16 禁止 \\( \\) 定界（GitHub 不认，会当普通括号文本，一律写 $ 或 $$）
 
 GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样确认过，不是猜的）：
 
@@ -124,6 +125,11 @@ def check_file(path, do_katex):
             errs.append((i, "R4", "use of \\, thin space, write \\  or \\ \\mathrm{d} instead"))
         if "\\[" in line or "\\]" in line:
             errs.append((i, "R5", "\\[ \\] delimiter, GitHub does not render it, use $$"))
+        for b in re.finditer(r"\\[()]", line):
+            errs.append((i, "R16",
+                         r"\( \) delimiter, GitHub renders it as plain parentheses text, write $...$ or a $$ block: %s"
+                         % line.strip()[:40]))
+            break
         for bad in ("\\operatorname", "\\label", "\\tag", "\\newcommand"):
             if bad in line:
                 errs.append((i, "R6", "macro %s is banned" % bad))
