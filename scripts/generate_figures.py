@@ -1500,6 +1500,44 @@ def fig_linealgebra_map(figsize):
     return fig
 
 
+def fig_invertible_collapse(figsize):
+    """不可逆 = 维度塌掉：不同输入压成同一个输出，信息丢失"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    xlim, ylim = (-0.8, 4.4), (-1.4, 5.6)
+    for ax in axs:
+        ax.set_xlim(*xlim)
+        ax.set_ylim(*ylim)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        ax.axhline(0, color="#CCCCCC", lw=1.0, zorder=1)
+        ax.axvline(0, color="#CCCCCC", lw=1.0, zorder=1)
+
+    ax = axs[0]
+    ax.plot([2.0, 2.0], [0.0, 5.0], color="#BBBBBB", lw=1.0, ls=":", zorder=1)
+    ax.annotate("", xy=(2.0, 0.15), xytext=(2.0, 4.9),
+                arrowprops=dict(arrowstyle="-|>", color="#999999", lw=1.3, ls="--"))
+    for y, col, lbl in ((3.0, C_ACCENT, r"$(2,3)$"), (5.0, "#B8860B", r"$(2,5)$")):
+        ax.plot(2.0, y, "o", color=col, ms=8, zorder=3)
+        ax.text(2.2, y - 0.12, lbl, color=col, fontsize=11)
+    ax.plot(2.0, 0.0, "o", color="#666666", ms=5, zorder=3)
+    ax.set_title("变换前：两个不同的输入", fontsize=10.5, color="#333333")
+    ax.text(xlim[0] + 0.05, ylim[0] + 0.2, "纵坐标不同、横坐标相同", fontsize=8.5, color="#666666")
+
+    ax = axs[1]
+    ax.axhline(0, color=C_MAIN, lw=2.6, zorder=2)
+    ax.plot(2.0, 0.0, "o", color=C_ACCENT, ms=9, zorder=3)
+    ax.text(2.2, 0.45, r"都落到 $(2,0)$", fontsize=10.5, color=C_ACCENT)
+    ax.set_title("变换后：只剩一个输出", fontsize=10.5, color="#333333")
+    ax.text(xlim[0] + 0.05, ylim[0] + 0.2, r"二维塌成一维：面积 $|A|=0$，逆不回去",
+            fontsize=8.5, color="#666666")
+
+    plt.subplots_adjust(wspace=0.05)
+    return fig
+
+
 # ============ 图注册表 ============
 FIGURES = {
     "limit-epsilon-delta": fig_limit_epsilon_delta,
@@ -1544,6 +1582,7 @@ FIGURES = {
     "diagonalization-basis": fig_diagonalization_basis,
     "quadratic-minors": fig_quadratic_minors,
     "linealgebra-map": fig_linealgebra_map,
+    "invertible-collapse": fig_invertible_collapse,
 }
 
 DEFAULT_CONFIG = """# 数学二笔记配图生成配置

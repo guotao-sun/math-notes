@@ -50,3 +50,4 @@ orthogonal-transform | 02-线性代数/images | 8.2 | 4.2 | 180 | on
 diagonalization-basis | 02-线性代数/images | 8.2 | 4.2 | 180 | on
 quadratic-minors | 02-线性代数/images | 6.6 | 3.6 | 180 | on
 linealgebra-map | 02-线性代数/images | 9.2 | 4.4 | 180 | on
+invertible-collapse | 02-线性代数/images | 8.2 | 4.8 | 180 | on
