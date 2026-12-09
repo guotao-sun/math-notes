@@ -39,3 +39,14 @@ eigen-direction | 02-线性代数/images | 6.4 | 4.2 | 180 | on
 eigen-spectrum | 02-线性代数/images | 8.0 | 3.6 | 180 | on
 quadratic-contour | 02-线性代数/images | 9.0 | 3.4 | 180 | on
 quadratic-standard | 02-线性代数/images | 8.0 | 3.8 | 180 | on
+
+det-multilinearity | 02-线性代数/images | 7.4 | 4.6 | 180 | on
+det-orientation | 02-线性代数/images | 8.0 | 3.6 | 180 | on
+cofactor-sign | 02-线性代数/images | 6.8 | 3.8 | 180 | on
+elementary-left-right | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+vector-span | 02-线性代数/images | 7.6 | 4.2 | 180 | on
+maximal-independent | 02-线性代数/images | 6.4 | 4.4 | 180 | on
+orthogonal-transform | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+diagonalization-basis | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+quadratic-minors | 02-线性代数/images | 6.6 | 3.6 | 180 | on
+linealgebra-map | 02-线性代数/images | 9.2 | 4.4 | 180 | on

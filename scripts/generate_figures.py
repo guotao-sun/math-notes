@@ -41,7 +41,8 @@ C_AUX = "#7F7F7F"       # 辅助：灰
 C_FILL = "#DCE6F1"      # 浅蓝填充
 C_GRID = "#DDDDDD"
 
-plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "DejaVu Sans"]
+plt.rcParams["font.sans-serif"] = ["Noto Sans CJK SC", "Noto Sans CJK JP", "Noto Sans SC",
+                                   "Microsoft YaHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 
@@ -1121,6 +1122,384 @@ def fig_quadratic_standard(figsize):
     return fig
 
 
+def fig_det_multilinearity(figsize):
+    """行列式对某一行的可加性：一块面积拆成两块"""
+    fig, ax = _new_axes(figsize)
+    a = np.array([2.4, 0.5])
+    b1 = np.array([0.5, 1.6])
+    b2 = np.array([0.9, 0.9])
+    b = b1 + b2
+    O = np.zeros(2)
+
+    ax.add_patch(Polygon([O, a, a + b1, b1], closed=True,
+                         fc=C_FILL, ec=C_MAIN, lw=1.7, alpha=0.92))
+    ax.add_patch(Polygon([b1, a + b1, a + b, b], closed=True,
+                         fc="#F6DFDB", ec=C_ACCENT, lw=1.7, alpha=0.92))
+
+    ax.annotate("", xy=a, xytext=O, arrowprops=dict(arrowstyle="-|>", color="#B8860B", lw=2))
+    ax.annotate("", xy=b1, xytext=O, arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=2))
+    ax.annotate("", xy=b, xytext=O, arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.4, ls="--"))
+    ax.annotate("", xy=b, xytext=b1, arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.9))
+    ax.text(a[0] + 0.06, a[1] - 0.44, r"$\mathbf{a}$", color="#B8860B", fontsize=11)
+    ax.text(b1[0] - 0.46, b1[1] + 0.02, r"$\mathbf{b}_1$", color=C_MAIN, fontsize=11)
+    ax.text(0.5 * (b1[0] + b[0]) + 0.08, 0.5 * (b1[1] + b[1]) - 0.05, r"$\mathbf{b}_2$",
+            color=C_ACCENT, fontsize=11)
+
+    d1 = np.linalg.det(np.array([a, b1]))
+    d2 = np.linalg.det(np.array([a, b2]))
+    dt = np.linalg.det(np.array([a, b]))
+    ax.text(1.75, -1.0,
+            f"$\\mathrm{{det}}(a,b_1)+\\mathrm{{det}}(a,b_2)={d1:.2f}+{d2:.2f}={dt:.2f}$\n"
+            f"$=\\mathrm{{det}}(a,b_1+b_2)$" + "：面积可以按行拆开相加",
+            color="#333333", fontsize=9.5, ha="center",
+            bbox=dict(boxstyle="round,pad=0.3", fc="#F7F7F7", ec="#CCCCCC"))
+
+    ax.set_xlim(-0.45, 4.05)
+    ax.set_ylim(-1.6, 3.45)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("某一行可拆 ⇒ 行列式可拆：两块面积相加", fontsize=11.5, color="#333333")
+    return fig
+
+
+def fig_det_orientation(figsize):
+    """行列式的符号 = 定向：镜像一次，符号翻转"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    cases = [
+        ((2.0, 0.4), (0.6, 1.6), "det > 0：a → b 逆时针，定向不变", C_MAIN, C_FILL, 0.32),
+        ((2.0, -0.4), (0.6, -1.6), "det < 0：a → b 顺时针，定向翻转", C_ACCENT, "#F6DFDB", -0.32),
+    ]
+    for ax, (av, bv, title, col, fc, rad) in zip(axs, cases):
+        a = np.array(av, dtype=float)
+        b = np.array(bv, dtype=float)
+        O = np.zeros(2)
+        ax.add_patch(Polygon([O, a, a + b, b], closed=True, fc=fc, ec=col, lw=1.8, alpha=0.9))
+        ax.annotate("", xy=a, xytext=O, arrowprops=dict(arrowstyle="-|>", color="#B8860B", lw=2))
+        ax.annotate("", xy=b, xytext=O, arrowprops=dict(arrowstyle="-|>", color=col, lw=2))
+        ax.text(a[0] + 0.05, a[1] + (0.12 if a[1] > 0 else -0.4), r"$\mathbf{a}$",
+                color="#B8860B", fontsize=11)
+        ax.text(b[0] + (0.08 if b[1] > 0 else -0.55), b[1] + (0.06 if b[1] > 0 else -0.12),
+                r"$\mathbf{b}$", color=col, fontsize=11)
+        ax.add_patch(FancyArrowPatch(0.85 * a + 0.15 * b, 0.85 * b + 0.15 * a,
+                                     connectionstyle=f"arc3,rad={rad}", arrowstyle="-|>",
+                                     color="#777777", lw=1.3, mutation_scale=12))
+        det = np.linalg.det(np.array([a, b]))
+        ax.text(1.4, -2.3, f"det = {det:.2f}，|det| = 面积 {abs(det):.2f}",
+                fontsize=8.8, color="#333333", ha="center",
+                bbox=dict(boxstyle="round,pad=0.28", fc="#F7F7F7", ec="#CCCCCC"))
+        ax.set_xlim(-0.4, 3.2)
+        ax.set_ylim(-2.85, 2.5)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=10, color="#333333")
+        ax.plot(0, 0, "o", color="#333333", ms=3.5)
+    plt.subplots_adjust(wspace=0.12)
+    return fig
+
+
+def fig_cofactor_sign(figsize):
+    """代数余子式的符号棋盘 + 伴随矩阵要转置"""
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 8.6)
+    ax.set_ylim(0.2, 4.6)
+    ax.axis("off")
+    s = 0.9
+    x0, y0 = 0.55, 3.05
+
+    for i in range(3):
+        for j in range(3):
+            sign = 1 if (i + j) % 2 == 0 else -1
+            col = C_MAIN if sign > 0 else C_ACCENT
+            ax.add_patch(Rectangle((x0 + j * s, y0 - i * s), s, s,
+                                   fc="#F7F9FC" if sign > 0 else "#FBF3F2", ec="#999999", lw=1))
+            ax.text(x0 + j * s + s / 2, y0 - i * s + s / 2,
+                    f"${'+' if sign > 0 else '-'}a_{{{i + 1}{j + 1}}}$",
+                    ha="center", va="center", fontsize=11.5, color=col)
+
+    ax.text(x0 + 1.5 * s, y0 + s + 0.18, "3×3 行列式里每一项的符号",
+            fontsize=9.5, color="#333333", ha="center")
+    ax.text(x0 + 1.5 * s, y0 - 2 * s - 0.28, r"符号 $(-1)^{i+j}$ 沿棋盘交替",
+            fontsize=9.5, color="#666666", ha="center")
+
+    tx = 4.15
+    ax.text(tx, 3.85, r"$A_{ij}=(-1)^{i+j}M_{ij}$", fontsize=11.5, color="#333333")
+    ax.text(tx, 3.45, "余子式先划行划列，\n再乘上这一格的符号。",
+            fontsize=9.5, color="#666666", va="top")
+    ax.text(tx, 2.55, r"$A^{*}$ 的第 $(i,j)$ 元是 $A_{ji}$", fontsize=11, color=C_ACCENT)
+    ax.text(tx, 2.15, "先算代数余子式填在原位置，\n再整体转置 —— 最容易漏的一步。",
+            fontsize=9.5, color="#666666", va="top")
+    return fig
+
+
+def fig_elementary_left_right(figsize):
+    """初等矩阵：左乘只动行，右乘只动列"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    items = [("row", "左乘 E：只改变第 2 行", "换行 / 倍行 / 行加行"),
+             ("col", "右乘 E：只改变第 3 列", "换列 / 倍列 / 列加列")]
+    for ax, (mode, title, note) in zip(axs, items):
+        ax.set_xlim(-1.95, 3.3)
+        ax.set_ylim(-0.55, 4.05)
+        ax.axis("off")
+        for i in range(3):
+            for j in range(3):
+                hi = (i == 1) if mode == "row" else (j == 2)
+                ax.add_patch(Rectangle((j, 2 - i), 1, 1,
+                                       fc="#F6DFDB" if hi else "#F7F9FC",
+                                       ec="#999999", lw=1))
+                ax.text(j + 0.5, 2 - i + 0.5, f"$a_{{{i + 1}{j + 1}}}$",
+                        ha="center", va="center", fontsize=9.5)
+        if mode == "row":
+            ax.annotate("", xy=(-0.12, 1.5), xytext=(-1.75, 1.5),
+                        arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.8))
+            ax.text(-1.9, 1.72, "$E$", fontsize=13, color=C_ACCENT)
+        else:
+            ax.annotate("", xy=(2.5, 3.12), xytext=(2.5, 3.95),
+                        arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=1.8))
+            ax.text(2.62, 3.85, "$E$", fontsize=13, color=C_ACCENT)
+        ax.set_title(title, fontsize=10, color="#333333")
+        ax.text(1.5, -0.42, note, fontsize=9, color="#666666", ha="center")
+    plt.subplots_adjust(wspace=0.1)
+    return fig
+
+
+def fig_vector_span(figsize):
+    """线性组合能铺到哪：不共线铺满平面，共线只剩一条直线"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    a = np.array([1.45, 0.55])
+    b = np.array([0.55, 1.35])
+    cases = [(b, "不共线：铺满整个平面", "张成维数 2，两向量线性无关", (0.08, 0.06)),
+             (1.55 * a, "共线：只剩一条直线", "张成维数 1，两向量线性相关", (0.12, -0.46))]
+    for ax, (bv, title, note, off) in zip(axs, cases):
+        pts = []
+        for p in np.arange(-6, 6.5, 0.5):
+            for q in np.arange(-6, 6.5, 0.5):
+                pt = p * a + q * bv
+                if np.abs(pt).max() < 3.05:
+                    pts.append(pt)
+        if pts:
+            pts = np.array(pts)
+            ax.plot(pts[:, 0], pts[:, 1], "o", ms=1.8, color="#C9D6E4", zorder=1)
+        if abs(np.linalg.det(np.array([a, bv]))) > 1e-6:
+            for p in range(-5, 6):
+                c = p * a
+                ax.plot([c[0] - 6 * bv[0], c[0] + 6 * bv[0]],
+                        [c[1] - 6 * bv[1], c[1] + 6 * bv[1]], color="#E7EEF6", lw=0.7, zorder=0)
+            for q in range(-5, 6):
+                c = q * bv
+                ax.plot([c[0] - 6 * a[0], c[0] + 6 * a[0]],
+                        [c[1] - 6 * a[1], c[1] + 6 * a[1]], color="#E7EEF6", lw=0.7, zorder=0)
+        ax.annotate("", xy=a, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color="#B8860B", lw=2))
+        ax.annotate("", xy=bv, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=C_ACCENT, lw=2))
+        ax.text(a[0] + 0.05, a[1] - 0.44, r"$\alpha$", color="#B8860B", fontsize=11)
+        ax.text(bv[0] + off[0], bv[1] + off[1], r"$\beta$", color=C_ACCENT, fontsize=11)
+        ax.plot(0, 0, "o", color="#333333", ms=3.5, zorder=3)
+        ax.set_xlim(-3.2, 3.2)
+        ax.set_ylim(-3.1, 3.1)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=10.5, color="#333333")
+        ax.text(0, -3.55, note, fontsize=8.5, color="#666666", ha="center")
+    plt.subplots_adjust(wspace=0.1)
+    return fig
+
+
+def fig_maximal_independent(figsize):
+    """极大无关组：平面里三个向量，任意两个就够"""
+    fig, ax = _new_axes(figsize)
+    a1 = np.array([1.95, 0.35])
+    a2 = np.array([0.55, 1.55])
+    c1, c2 = 0.78, 0.52
+    a3 = c1 * a1 + c2 * a2
+
+    ax.add_patch(Polygon([np.zeros(2), c1 * a1, a3, c2 * a2], closed=True,
+                         fill=False, ec="#BBBBBB", lw=1.1, ls="--"))
+    for v, col, lbl, off in [(a1, "#B8860B", r"$\alpha_1$", (0.06, -0.4)),
+                             (a2, C_MAIN, r"$\alpha_2$", (-0.52, 0.06)),
+                             (a3, C_ACCENT, r"$\alpha_3$", (0.08, 0.1))]:
+        ax.annotate("", xy=v, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=col, lw=2))
+        ax.text(v[0] + off[0], v[1] + off[1], lbl, color=col, fontsize=11)
+
+    ax.text(1.05, -0.55, r"$\alpha_3=0.78\,\alpha_1+0.52\,\alpha_2$", fontsize=10, color="#555555")
+    ax.text(0.05, -1.35,
+            "三个向量共面 ⇒ r = 2 ⇒ 有一个是多余的\n任取不共线的两个，都是一个极大无关组",
+            fontsize=9.5, color="#333333",
+            bbox=dict(boxstyle="round,pad=0.35", fc="#F7F7F7", ec="#CCCCCC"))
+    ax.plot(0, 0, "o", color="#333333", ms=3.5)
+    ax.set_xlim(-0.35, 2.55)
+    ax.set_ylim(-1.75, 1.95)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+    ax.set_title("极大无关组：够用、且不多余", fontsize=10.5, color="#333333")
+    return fig
+
+
+def fig_orthogonal_transform(figsize):
+    """正交变换：旋转前后长度、夹角、面积都不变"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    th = np.deg2rad(35)
+    Q = np.array([[np.cos(th), -np.sin(th)], [np.sin(th), np.cos(th)]])
+    sq = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    items = [(np.eye(2), False, "旋转前：单位正方形", r"$q_1\perp q_2$，长度都是 1，夹角 $90^\circ$"),
+             (Q, True, f"逆时针转 {int(round(np.rad2deg(th)))}°：还是正方形",
+              "长度、夹角、面积都不变（|det Q| = 1）")]
+    for ax, (M, ghost, title, note) in zip(axs, items):
+        ax.add_patch(Polygon(sq @ M.T, closed=True, fc=C_FILL, ec=C_MAIN, lw=1.9, alpha=0.85))
+        if ghost:
+            ax.add_patch(Polygon(sq, closed=True, fill=False, ec="#CCCCCC", lw=1.2, ls="--"))
+        for v, col, lbl in [(M @ np.array([1.0, 0.0]), C_ACCENT, r"$q_1$"),
+                            (M @ np.array([0.0, 1.0]), "#B8860B", r"$q_2$")]:
+            ax.annotate("", xy=v, xytext=(0, 0), arrowprops=dict(arrowstyle="-|>", color=col, lw=2))
+            ax.text(v[0] + 0.05, v[1] + 0.06, lbl, color=col, fontsize=11)
+        ax.plot(0, 0, "o", color="#333333", ms=4)
+        ax.set_xlim(-0.8, 1.32)
+        ax.set_ylim(-0.55, 1.58)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=10.5, color="#333333")
+        ax.text(-0.78, -0.44, note, fontsize=8.5, color="#666666")
+
+    t = np.linspace(0, th, 40)
+    axs[1].plot(0.48 * np.cos(t), 0.48 * np.sin(t), color="#555555", lw=1.0)
+    axs[1].text(0.55, 0.2, r"$\theta$", fontsize=11, color="#555555")
+    plt.subplots_adjust(wspace=0.1)
+    return fig
+
+
+def fig_diagonalization_basis(figsize):
+    """对角化 = 换一组基：新基下变换只剩沿两个方向伸缩"""
+    fig, axs = plt.subplots(1, 2, figsize=figsize)
+    A = np.array([[1.4, 0.4], [0.4, 1.2]])
+    vals, vecs = np.linalg.eigh(A)
+
+    Mb = np.column_stack([vals[0] * vecs[:, 0], vals[1] * vecs[:, 1]])
+    pre_left = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]])
+    pre_right = np.array([[0.0, 0.0], vecs[:, 0], vecs[:, 0] + vecs[:, 1], vecs[:, 1]])
+
+    for ax, M, presq in ((axs[0], A, pre_left), (axs[1], Mb, pre_right)):
+        for gx in range(-1, 2):
+            for gy in range(-1, 2):
+                pts = np.array([[gx, gy], [gx + 1, gy], [gx + 1, gy + 1], [gx, gy + 1]])
+                hi = (gx == 0 and gy == 0)
+                ax.add_patch(Polygon(pts @ M.T, closed=True,
+                                     fc="#F6DFDB" if hi else "none",
+                                     ec=C_MAIN if hi else "#DCE6F1",
+                                     lw=1.3 if hi else 0.7))
+        ax.add_patch(Polygon(presq, closed=True, fill=False, ec="#888888", lw=1.1, ls="--"))
+
+    u = Mb[:, 0] / np.linalg.norm(Mb[:, 0])
+    w = Mb[:, 1] / np.linalg.norm(Mb[:, 1])
+    d = 0.13
+    axs[1].plot([d * u[0], d * u[0] + d * w[0], d * w[0]],
+                [d * u[1], d * u[1] + d * w[1], d * w[1]],
+                color="#666666", lw=1.0)
+
+    for i, (lam, v) in enumerate(zip(vals, vecs)):
+        col = [C_ACCENT, "#3B7D3B"][i]
+        axs[1].annotate("", xy=lam * v, xytext=(0, 0),
+                        arrowprops=dict(arrowstyle="-|>", color=col, lw=2))
+        tip = lam * v
+        axs[1].text(*(1.14 * tip), rf"$\lambda_{i + 1}v_{i + 1}$", fontsize=9, color=col,
+                    ha="left" if v[0] > 0 else "right", va="bottom" if v[1] > 0 else "top")
+
+    for ax, title, note in [(axs[0], "标准基下的正方形 → 斜的平行四边形", "虚线：变换前；实心：变换后"),
+                            (axs[1], "特征基下的正方形 → 仍正交的长方形",
+                             r"两个方向各自伸缩 $\lambda_1$、$\lambda_2$，直角没变")]:
+        ax.plot(0, 0, "o", color="#333333", ms=3.5)
+        ax.set_xlim(-2.75, 2.75)
+        ax.set_ylim(-2.75, 2.75)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.set_title(title, fontsize=9.5, color="#333333")
+        ax.text(0, -2.5, note, fontsize=8.5, color="#666666", ha="center")
+    plt.subplots_adjust(wspace=0.1)
+    return fig
+
+
+def fig_quadratic_minors(figsize):
+    """顺序主子式：从左上角逐级扩大"""
+    fig, ax = _new_axes(figsize)
+    ax.set_xlim(0, 8.4)
+    ax.set_ylim(0, 4.5)
+    ax.axis("off")
+    s = 0.9
+    x0, y0 = 0.5, 3.0
+
+    for i in range(3):
+        for j in range(3):
+            ax.add_patch(Rectangle((x0 + j * s, y0 - i * s), s, s, fc="#F7F9FC", ec="#999999", lw=1))
+            ax.text(x0 + j * s + s / 2, y0 - i * s + s / 2, f"$a_{{{i + 1}{j + 1}}}$",
+                    ha="center", va="center", fontsize=9.5)
+
+    ax.add_patch(Rectangle((x0 + 0.05, y0 + 0.05), s - 0.1, s - 0.1, fill=False, ec=C_ACCENT, lw=2))
+    ax.add_patch(Rectangle((x0, y0 - s), 2 * s, 2 * s, fill=False, ec="#E08A3C", lw=2, ls="--"))
+    ax.add_patch(Rectangle((x0, y0 - 2 * s), 3 * s, 3 * s, fill=False, ec=C_MAIN, lw=2))
+
+    ax.text(x0 + 3 * s + 0.35, y0 + 0.42, r"$\Delta_1=a_{11}>0$", fontsize=10.5, color=C_ACCENT)
+    ax.text(x0 + 3 * s + 0.35, y0 - 0.52, r"$\Delta_2>0$", fontsize=10.5, color="#E08A3C")
+    ax.text(x0 + 3 * s + 0.35, y0 - 1.42, r"$\Delta_3=|A|>0$", fontsize=10.5, color=C_MAIN)
+    ax.text(x0, 0.55,
+            "三个顺序主子式全大于 0 ⇔ A 正定\n只取左上角，不是任取子式；n 阶要验 n 个",
+            fontsize=9, color="#555555", va="top")
+    return fig
+
+
+def fig_linealgebra_map(figsize):
+    """线代五章主线：前面是后面的工具"""
+    from matplotlib.patches import FancyBboxPatch
+    fig, ax = plt.subplots(figsize=figsize)
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 5.6)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    ax.axis("off")
+
+    boxes = [("行列式", "面积 / 体积 · 展开\n七条性质", C_MAIN),
+             ("矩阵", "运算 · 逆 · 伴随\n初等变换 · 秩", C_MAIN),
+             ("方程组", "秩定解的结构\n基础解系", C_ACCENT),
+             ("特征值", r"$Av=\lambda v$" + "\n相似对角化", C_ACCENT),
+             ("二次型", "标准形 · 规范形\n正定判据", "#3B7D3B")]
+    w, h = 2.1, 1.45
+    for k, (title, body, col) in enumerate(boxes):
+        x = 0.25 + k * 2.35
+        ax.add_patch(FancyBboxPatch((x, 2.55), w, h,
+                                    boxstyle="round,pad=0.05,rounding_size=0.12",
+                                    fc="#F7F9FC", ec=col, lw=1.6))
+        ax.text(x + w / 2, 3.65, title, ha="center", fontsize=11.5, color=col)
+        ax.text(x + w / 2, 3.02, body, ha="center", va="center", fontsize=8.5, color="#444444")
+        if k < 4:
+            ax.annotate("", xy=(x + 2.32, 3.27), xytext=(x + w + 0.04, 3.27),
+                        arrowprops=dict(arrowstyle="-|>", color="#999999", lw=1.4))
+
+    ax.text(6.0, 4.85, "线代五章：一路向前，前面是后面的工具", ha="center", fontsize=12.5, color="#333333")
+    ax.text(0.25, 1.95,
+            "工具链：行列式（算数 + 判据）→ 矩阵（对象 + 运算）→ 秩（贯穿全篇）→ 特征值（结构）→ 二次型（标准化）",
+            fontsize=9, color="#555555")
+    ax.add_patch(FancyBboxPatch((0.25, 0.75), 11.5, 0.72,
+                                boxstyle="round,pad=0.05,rounding_size=0.1",
+                                fc="#FBF3F2", ec="#E0C0BC", lw=1))
+    ax.text(0.55, 1.11, "数二不考：向量空间、基与维数、坐标与过渡矩阵（施密特正交化要考）",
+            fontsize=9, color=C_ACCENT, va="center")
+    return fig
+
+
 # ============ 图注册表 ============
 FIGURES = {
     "limit-epsilon-delta": fig_limit_epsilon_delta,
@@ -1155,6 +1534,16 @@ FIGURES = {
     "ode-rate": fig_ode_rate,
     "gaoshu-map": fig_gaoshu_map,
     "quadratic-standard": fig_quadratic_standard,
+    "det-multilinearity": fig_det_multilinearity,
+    "det-orientation": fig_det_orientation,
+    "cofactor-sign": fig_cofactor_sign,
+    "elementary-left-right": fig_elementary_left_right,
+    "vector-span": fig_vector_span,
+    "maximal-independent": fig_maximal_independent,
+    "orthogonal-transform": fig_orthogonal_transform,
+    "diagonalization-basis": fig_diagonalization_basis,
+    "quadratic-minors": fig_quadratic_minors,
+    "linealgebra-map": fig_linealgebra_map,
 }
 
 DEFAULT_CONFIG = """# 数学二笔记配图生成配置
@@ -1198,6 +1587,17 @@ eigen-direction | 02-线性代数/images | 6.4 | 4.2 | 180 | on
 eigen-spectrum | 02-线性代数/images | 8.0 | 3.6 | 180 | on
 quadratic-contour | 02-线性代数/images | 9.0 | 3.4 | 180 | on
 quadratic-standard | 02-线性代数/images | 8.0 | 3.8 | 180 | on
+
+det-multilinearity | 02-线性代数/images | 7.4 | 4.6 | 180 | on
+det-orientation | 02-线性代数/images | 8.0 | 3.6 | 180 | on
+cofactor-sign | 02-线性代数/images | 6.8 | 3.8 | 180 | on
+elementary-left-right | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+vector-span | 02-线性代数/images | 7.6 | 4.2 | 180 | on
+maximal-independent | 02-线性代数/images | 6.4 | 4.4 | 180 | on
+orthogonal-transform | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+diagonalization-basis | 02-线性代数/images | 8.2 | 4.2 | 180 | on
+quadratic-minors | 02-线性代数/images | 6.6 | 3.6 | 180 | on
+linealgebra-map | 02-线性代数/images | 9.2 | 4.4 | 180 | on
 """
 
 
