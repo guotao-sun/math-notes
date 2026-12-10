@@ -26,6 +26,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R14 行内公式里禁止 \\begin{...} 环境（GitHub 会把整段当普通文本，矩阵一律写成 $$ 块）
   R15 多行 $$ 块内禁止只由 = 组成的独立行（Markdown 会把它上一行当 setext 标题，整块公式变成 <h1>）
   R16 禁止 \\( \\) 定界（GitHub 不认，会当普通括号文本，一律写 $ 或 $$）
+  R17 独占一行的 $$ 前后必须留空行（两块贴合、或闭合后紧跟正文，会被 Markdown 并进同一段落，整块不渲染）
 
 GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样确认过，不是猜的）：
 
@@ -181,6 +182,25 @@ def check_file(path, do_katex):
 
     for m in DISPLAY.finditer(raw):
         formulas.append(m.group(0)[2:-2])
+
+    # R17 独占一行的 $$ 必须自成一段：前一行、后一行都要是空行，
+    # 否则 GitHub 的两个块会被并进同一个段落，整块降级成普通文本（矩阵显示为源码）
+    in_display = False
+    for i, line in enumerate(lines):
+        if line.strip() != "$$":
+            continue
+        if not in_display:
+            if i > 0 and lines[i - 1].strip() != "":
+                errs.append((i + 1, "R17",
+                             "opening $$ not preceded by a blank line, GitHub merges the block into the paragraph above: %s"
+                             % lines[i - 1].strip()[:40]))
+            in_display = True
+        else:
+            if i + 1 < len(lines) and lines[i + 1].strip() != "":
+                errs.append((i + 1, "R17",
+                             "closing $$ not followed by a blank line, GitHub merges the block with the next paragraph / the next $$ block: %s"
+                             % lines[i + 1].strip()[:40]))
+            in_display = False
 
     if do_katex:
         errs.extend(katex_check(formulas))
