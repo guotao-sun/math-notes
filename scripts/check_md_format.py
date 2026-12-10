@@ -203,16 +203,11 @@ def check_file(path, do_katex):
                 in_display = False
             continue
 
-        # 整行就是一个 $$...$$ 块
+        # 单行 $$...$$：美元符紧贴内容，GitHub 会先按行内 $...$ 配对，整块容易降级成文本
         if re.fullmatch(r"\$\$(.+)\$\$", s):
-            if i > 0 and lines[i - 1].strip() != "":
-                errs.append((i + 1, "R17",
-                             "one-line $$...$$ block not preceded by a blank line, GitHub merges it into the paragraph above: %s"
-                             % lines[i - 1].strip()[:40]))
-            if i + 1 < len(lines) and lines[i + 1].strip() != "":
-                errs.append((i + 1, "R17",
-                             "one-line $$...$$ block not followed by a blank line, GitHub merges it into the paragraph below: %s"
-                             % lines[i + 1].strip()[:40]))
+            errs.append((i + 1, "R17",
+                         "one-line $$...$$ block, put $$ on its own line (three-line form), otherwise GitHub may parse it as inline math and render source: %s"
+                         % s[:50]))
             continue
 
         # $$ 与文字挤在同一行（多行块的首尾行只有一个 $$，不会落进这里）
