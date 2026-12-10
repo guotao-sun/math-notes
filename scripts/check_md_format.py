@@ -28,6 +28,7 @@ r"""Markdown 公式格式自检（推送前跑，替代人肉逐条看）。
   R16 禁止 \\( \\) 定界（GitHub 不认，会当普通括号文本，一律写 $ 或 $$）
   R17 块公式必须写成三行：$$ 独占一行、前后留空行；禁止单行 $$...$$、禁止 $$ 与文字同行
       （单行块把美元符贴在内容上，GitHub 会先按行内 $...$ 配对，整块降级成普通文本，源码裸露）
+  R18 块公式必须顶格写：禁止在列表项里缩进 $$（GitHub 会把缩进的块公式当普通文字，整块源码裸露）
 
 GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样确认过，不是猜的）：
 
@@ -50,6 +51,9 @@ GitHub 渲染机制备忘（下面每一条都拿 api.github.com/markdown 打样
      （本地 MathJax 单行块、三行块、带 & 的矩阵都渲染正常），纯粹是 Markdown 层的 $ 配对次序问题。
      全仓 1172 处单行块已统一拆成三行，R17 负责拦截回退。
      同类现象：$$ 与文字挤在同一行（"设 $$A=...$$ 求…"）、两个 $$ 块中间没空行，都是一样的下场。
+  8. 缩进的 $$ 块（写在有序/无序列表项里，行首带 2~4 个空格）在 GitHub 上不渲染：
+     列表会被当成"缩进容器"，块公式在这层容器里不被识别，整块公式原样露出（2.2 的五条性质曾踩到）。
+     处置：块公式一律顶格；想留在列表项里表达，就改用行内 $...$ 写法。R18 负责拦截。
 
   自查办法（改完公式想确认真能渲染时用，比反复 push 看页面快）：
      POST https://api.github.com/markdown  body={"text": "<待测片段>", "mode": "gfm"}
@@ -196,6 +200,13 @@ def check_file(path, do_katex):
     in_display = False
     for i, line in enumerate(lines):
         s = line.strip()
+
+        # R18 块公式必须顶格：列表项里缩进的 $$ 在 GitHub 上会被当成普通文字，整块不渲染
+        if s == "$$" and line != "$$":
+            errs.append((i + 1, "R18",
+                         "indented $$ (display math inside a list item), GitHub shows it as raw text; put the block at column 0 or write it inline: %s"
+                         % line[:40]))
+
         if s == "$$":
             if not in_display:
                 if i > 0 and lines[i - 1].strip() != "":
