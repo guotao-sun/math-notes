@@ -183,24 +183,43 @@ def check_file(path, do_katex):
     for m in DISPLAY.finditer(raw):
         formulas.append(m.group(0)[2:-2])
 
-    # R17 独占一行的 $$ 必须自成一段：前一行、后一行都要是空行，
-    # 否则 GitHub 的两个块会被并进同一个段落，整块降级成普通文本（矩阵显示为源码）
+    # R17 块公式必须自成一段：前一行、后一行都要是空行，
+    # 否则 GitHub 会把公式并进同一段落，整块降级成普通文本（矩阵显示为源码）
     in_display = False
     for i, line in enumerate(lines):
-        if line.strip() != "$$":
+        s = line.strip()
+        if s == "$$":
+            if not in_display:
+                if i > 0 and lines[i - 1].strip() != "":
+                    errs.append((i + 1, "R17",
+                                 "opening $$ not preceded by a blank line, GitHub merges the block into the paragraph above: %s"
+                                 % lines[i - 1].strip()[:40]))
+                in_display = True
+            else:
+                if i + 1 < len(lines) and lines[i + 1].strip() != "":
+                    errs.append((i + 1, "R17",
+                                 "closing $$ not followed by a blank line, GitHub merges the block with the next paragraph / the next $$ block: %s"
+                                 % lines[i + 1].strip()[:40]))
+                in_display = False
             continue
-        if not in_display:
+
+        # 整行就是一个 $$...$$ 块
+        if re.fullmatch(r"\$\$(.+)\$\$", s):
             if i > 0 and lines[i - 1].strip() != "":
                 errs.append((i + 1, "R17",
-                             "opening $$ not preceded by a blank line, GitHub merges the block into the paragraph above: %s"
+                             "one-line $$...$$ block not preceded by a blank line, GitHub merges it into the paragraph above: %s"
                              % lines[i - 1].strip()[:40]))
-            in_display = True
-        else:
             if i + 1 < len(lines) and lines[i + 1].strip() != "":
                 errs.append((i + 1, "R17",
-                             "closing $$ not followed by a blank line, GitHub merges the block with the next paragraph / the next $$ block: %s"
+                             "one-line $$...$$ block not followed by a blank line, GitHub merges it into the paragraph below: %s"
                              % lines[i + 1].strip()[:40]))
-            in_display = False
+            continue
+
+        # $$ 与文字挤在同一行（多行块的首尾行只有一个 $$，不会落进这里）
+        if not in_display and line.count("$$") >= 2:
+            errs.append((i + 1, "R17",
+                         "$$ shares a line with text, GitHub only renders $$ as a standalone paragraph, move it to its own line: %s"
+                         % s[:50]))
 
     if do_katex:
         errs.extend(katex_check(formulas))
