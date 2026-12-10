@@ -37,6 +37,8 @@ rank-nullity | 02-线性代数/images | 6.6 | 4.4 | 180 | on
 solution-structure | 02-线性代数/images | 6.6 | 4.2 | 180 | on
 eigen-direction | 02-线性代数/images | 6.4 | 4.2 | 180 | on
 eigen-spectrum | 02-线性代数/images | 8.0 | 3.6 | 180 | on
+eigen-lambda-cases | 02-线性代数/images | 11.0 | 3.0 | 180 | on
+eigen-rotation-domain | 02-线性代数/images | 8.6 | 4.0 | 180 | on
 quadratic-contour | 02-线性代数/images | 9.0 | 3.4 | 180 | on
 quadratic-standard | 02-线性代数/images | 8.0 | 3.8 | 180 | on
 

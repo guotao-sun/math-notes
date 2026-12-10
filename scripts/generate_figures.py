@@ -748,6 +748,111 @@ def fig_eigen_direction(figsize):
     return fig
 
 
+def fig_eigen_lambda_cases(figsize):
+    """同一个特征方向上 λ 的五种取值：拉长/缩短/不变/压扁/反向"""
+    lam_list = [2.0, 0.5, 1.0, 0.0, -2.0]
+    tags = ["拉长 2 倍", "缩到一半", "完全不变", "压成零向量", "反向、放大 2 倍"]
+    fig, axes = plt.subplots(1, 5, figsize=figsize)
+    v = np.array([0.809, 0.588])            # 与水平约 36°，避免和坐标轴重合
+
+    for ax, lam, tg in zip(axes, lam_list, tags):
+        ax.set_facecolor("white")
+        for s in ax.spines.values():
+            s.set_visible(False)
+        ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
+
+        # 特征方向所在的整条直线（强调"直线不变"）
+        ax.plot([-1.3 * v[0], 1.3 * v[0]], [-1.3 * v[1], 1.3 * v[1]],
+                color="#C8C8C8", lw=0.9, ls=":", zorder=0)
+
+        # 变换后：Av = λv（蓝色实线箭头）
+        col = C_ACCENT if lam == 0 else C_MAIN
+        if lam == 0:
+            ax.plot(0, 0, "o", color=C_ACCENT, ms=8, zorder=5)
+            ax.text(0.14, -0.34, r"$Av=0$", color=C_ACCENT, fontsize=9)
+        else:
+            ax.annotate("", xy=lam * v, xytext=(0, 0),
+                        arrowprops=dict(arrowstyle="-|>", color=col, lw=2.2), zorder=3)
+            ax.text(lam * v[0] * 0.55 + 0.06, lam * v[1] * 0.55 - 0.30,
+                    r"$Av$", color=col, fontsize=9, zorder=8,
+                    bbox=dict(fc="white", ec="none", pad=1.2))
+
+        # 原向量 v（含灰虚线箭头 + 单位长度空心圆标记）
+        ax.annotate("", xy=v, xytext=(0, 0),
+                    arrowprops=dict(arrowstyle="-|>", color="#AAAAAA", lw=1.2,
+                                    ls=(0, (4, 3))), zorder=2)
+        ax.plot(v[0], v[1], "o", mfc="white", mec="#999999", mew=1.2, ms=8, zorder=7)
+        ax.text(v[0] - 0.30, v[1] + 0.10, r"$v$", color="#777777", fontsize=9, zorder=8,
+                bbox=dict(fc="white", ec="none", pad=1.2))
+
+        ax.plot(0, 0, "o", color="#333333", ms=3.5, zorder=6)
+        ax.set_xlim(-1.72, 1.72)
+        ax.set_ylim(-1.28, 1.28)
+        ax.set_aspect("equal")
+        ax.set_title(rf"$\lambda={lam:g}$" + "\n" + tg, fontsize=9.5, color="#333333")
+
+    fig.suptitle("同一个特征方向上的五种 λ：只改长度与朝向，不改这条直线",
+                 fontsize=11.5, color="#333333", y=1.0)
+    fig.tight_layout()
+    return fig
+
+
+def fig_eigen_rotation_domain(figsize):
+    """旋转 90°：实平面里没有实特征向量，复数域上特征值为 ±i"""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=figsize)
+
+    def _clean(ax):
+        ax.set_facecolor("white")
+        for s in ax.spines.values():
+            s.set_visible(False)
+        ax.tick_params(left=False, bottom=False, labelleft=False, labelbottom=False)
+
+    # ---- 左：实平面 ----
+    _clean(ax1)
+    ax1.annotate("", xy=(1.30, 0), xytext=(-1.20, 0),
+                 arrowprops=dict(arrowstyle="-|>", color="#BBBBBB", lw=0.9,
+                                 ls=(0, (2, 3))))
+    ax1.annotate("", xy=(1, 0), xytext=(0, 0),
+                 arrowprops=dict(arrowstyle="-|>", color="#999999", lw=1.8,
+                                 ls=(0, (4, 3))))
+    ax1.annotate("", xy=(0, 1), xytext=(0, 0),
+                 arrowprops=dict(arrowstyle="-|>", color=C_MAIN, lw=2.2))
+    ax1.annotate("", xy=(0.58, 0.58), xytext=(0.58, 0),
+                 arrowprops=dict(arrowstyle="-|>", color=C_AUX, lw=1.0,
+                                 connectionstyle="arc3,rad=0.35"))
+    ax1.text(0.70, 0.04, "转 90°", color=C_AUX, fontsize=8.5,
+             bbox=dict(fc="white", ec="none", pad=1.0))
+    ax1.text(0.46, -0.26, r"$x=(1,0)$", color="#777777", fontsize=9)
+    ax1.text(-0.14, 1.06, r"$Ax=(0,1)$", color=C_MAIN, fontsize=9)
+    ax1.text(-1.16, 0.10, "原来那条直线", color="#999999", fontsize=8)
+    ax1.plot(0, 0, "o", color="#333333", ms=3.5, zorder=5)
+    ax1.set_xlim(-1.22, 1.36)
+    ax1.set_ylim(-0.48, 1.34)
+    ax1.set_aspect("equal")
+    ax1.set_title("实平面：向量被转走，回不到原直线", fontsize=9.5, color="#333333")
+
+    # ---- 右：复平面 ----
+    _clean(ax2)
+    th = np.linspace(0, 2 * np.pi, 400)
+    ax2.plot(np.cos(th), np.sin(th), color="#DDDDDD", lw=0.9, ls="--", zorder=0)
+    ax2.annotate("", xy=(1.35, 0), xytext=(-1.35, 0),
+                 arrowprops=dict(arrowstyle="-|>", color="#BBBBBB", lw=0.9))
+    ax2.annotate("", xy=(0, 1.35), xytext=(0, -1.35),
+                 arrowprops=dict(arrowstyle="-|>", color="#BBBBBB", lw=0.9))
+    ax2.plot([0, 0], [1, -1], "o", color=C_ACCENT, ms=8, zorder=4)
+    ax2.text(0.10, 1.02, r"$\lambda_1=i$", color=C_ACCENT, fontsize=9.5)
+    ax2.text(0.10, -1.16, r"$\lambda_2=-i$", color=C_ACCENT, fontsize=9.5)
+    ax2.text(1.16, -0.16, "实轴", color="#888888", fontsize=8.5)
+    ax2.text(0.08, 1.18, "虚轴", color="#888888", fontsize=8.5)
+    ax2.set_xlim(-1.45, 1.45)
+    ax2.set_ylim(-1.45, 1.45)
+    ax2.set_aspect("equal")
+    ax2.set_title("复数域：两个特征值落在虚轴上", fontsize=9.5, color="#333333")
+
+    fig.tight_layout()
+    return fig
+
+
 def fig_eigen_spectrum(figsize):
     """特征值的代数重数与几何重数（对角化条件）"""
     fig, ax = _new_axes(figsize)
@@ -1574,6 +1679,8 @@ FIGURES = {
     "solution-structure": fig_solution_structure,
     "eigen-direction": fig_eigen_direction,
     "eigen-spectrum": fig_eigen_spectrum,
+    "eigen-lambda-cases": fig_eigen_lambda_cases,
+    "eigen-rotation-domain": fig_eigen_rotation_domain,
     "quadratic-contour": fig_quadratic_contour,
     "implicit-function": fig_implicit_function,
     "trig-rational": fig_trig_rational,
